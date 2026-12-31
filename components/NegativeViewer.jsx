@@ -24,9 +24,11 @@ import {
   fitRect,
   previewCrop,
 } from "@/lib/view-transform";
-import { getDictionary } from "@/lib/i18n";
+import LightPageLink from "@/components/LightPageLink";
+import { defaultLocale, getDictionary } from "@/lib/i18n";
 import { siteConfig } from "@/lib/site-config";
 import { trackEvent } from "@/lib/analytics";
+import { keepScreenAwake } from "@/lib/wake-lock";
 import { deleteShots, loadShots, mergeShots, saveShots } from "@/lib/shot-store";
 
 const GAMMA_MIN = 1.0;
@@ -132,7 +134,7 @@ function ShotImage({ shot, alt }) {
   return <img ref={imgRef} src={src ?? undefined} alt={alt} />;
 }
 
-export default function NegativeViewer({ labels }) {
+export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const t = labels || getDictionary("en").viewer;
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -157,7 +159,7 @@ export default function NegativeViewer({ labels }) {
   const lutRef = useRef(null);
   const streamRef = useRef(null);
   const imageCaptureRef = useRef(null);
-  const wakeLockRef = useRef(null);
+  const letScreenSleepRef = useRef(null);
   const frozenRef = useRef(false);
   const isCameraOnRef = useRef(false);
   const viewRef = useRef({ zoom: 1, pan: { x: 0, y: 0 }, rotate: 0, mirror: false });
@@ -700,17 +702,9 @@ export default function NegativeViewer({ labels }) {
     }
   };
 
-  const requestWakeLock = async () => {
-    try {
-      wakeLockRef.current = await navigator.wakeLock?.request("screen");
-    } catch {
-      // Not critical; the screen may still dim.
-    }
-  };
-
-  const releaseWakeLock = () => {
-    wakeLockRef.current?.release?.().catch(() => {});
-    wakeLockRef.current = null;
+  const letScreenSleep = () => {
+    letScreenSleepRef.current?.();
+    letScreenSleepRef.current = null;
   };
 
   const reportProblem = (kind) => {
@@ -786,7 +780,8 @@ export default function NegativeViewer({ labels }) {
       setIsCameraOn(true);
       isCameraOnRef.current = true;
       processVideo();
-      requestWakeLock();
+      letScreenSleep();
+      letScreenSleepRef.current = keepScreenAwake();
       recomputeGuideSoon();
       startTracking();
     } catch (err) {
@@ -812,7 +807,7 @@ export default function NegativeViewer({ labels }) {
     if (videoEl) videoEl.srcObject = null;
     frozenRef.current = false;
     setFrozen(false);
-    releaseWakeLock();
+    letScreenSleep();
     resetCorrection();
     resetView();
     if (pipelineRef.current) {
@@ -1179,8 +1174,7 @@ export default function NegativeViewer({ labels }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Pause the render loop while the tab is hidden; resume (and re-acquire
-  // the wake lock, which the OS releases on hide) when it returns.
+  // Pause the render loop while the tab is hidden; resume when it returns.
   useEffect(() => {
     const onVisibility = () => {
       if (document.hidden) {
@@ -1193,7 +1187,6 @@ export default function NegativeViewer({ labels }) {
       if (!isCameraOnRef.current) return;
       if (!frozenRef.current) videoRef.current?.play().catch(() => {});
       if (!animationFrameRef.current) processVideo();
-      requestWakeLock();
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
@@ -1225,7 +1218,7 @@ export default function NegativeViewer({ labels }) {
       if (videoEl?.srcObject) {
         videoEl.srcObject.getTracks().forEach((track) => track.stop());
       }
-      releaseWakeLock();
+      letScreenSleep();
       capturePipelineRef.current?.dispose();
       capturePipelineRef.current = null;
       pipelineRef.current?.dispose();
@@ -1335,7 +1328,10 @@ export default function NegativeViewer({ labels }) {
                 {t.convertPhotos}
               </a>
             ) : (
-              <p className="viewer__placeholder-sub">{t.placeholderSub}</p>
+              <>
+                <p className="viewer__placeholder-sub">{t.placeholderSub}</p>
+                {!starting && <LightPageLink locale={locale}>{t.lightLink}</LightPageLink>}
+              </>
             )}
           </div>
         )}

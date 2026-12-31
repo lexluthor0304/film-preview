@@ -1,6 +1,9 @@
 import Link from "next/link";
 import NegativeViewer from "@/components/NegativeViewer";
 import JsonLd from "@/components/JsonLd";
+import LightPageLink from "@/components/LightPageLink";
+import { getDictionary } from "@/lib/i18n";
+import { getLightContent } from "@/lib/light-content";
 import { buildHowToSchema } from "@/lib/schema";
 import { getPageDates } from "@/lib/page-dates";
 import { buildMetadata } from "@/lib/seo";
@@ -40,6 +43,8 @@ const steps = [
     text: "Press Capture to add the current frame to the Captured frames gallery under the viewer, then save it as a PNG or share it. Freeze frame holds the picture still while you adjust it. For a whole roll, slide the strip across without moving the camera, capture each frame, then press Save all.",
   },
 ];
+
+const [pixelGrid] = getLightContent("en").faqs;
 
 export default function HowToUsePage() {
   return (
@@ -83,6 +88,11 @@ export default function HowToUsePage() {
               <li key={s.name} id={`step-${i + 1}`}>
                 <h3>{s.name}</h3>
                 <p>{s.text}</p>
+                {i === 0 && (
+                  <p>
+                    <LightPageLink>{getDictionary().viewer.lightLink}</LightPageLink>
+                  </p>
+                )}
               </li>
             ))}
           </ol>
@@ -182,6 +192,8 @@ export default function HowToUsePage() {
             <Link href="/guides/film-negatives">guide on film negatives</Link>{" "}
             explains why color negatives are orange in the first place.
           </p>
+          <h3>{pixelGrid.q}</h3>
+          <p>{pixelGrid.a}</p>
         </div>
 
         <h2>Try it now</h2>

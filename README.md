@@ -19,6 +19,7 @@ The camera stream stays on the user's device. Processing is done with Web APIs i
 ## Content
 
 - `/` - live negative viewer and summary FAQ
+- `/light` - turns a spare screen into a backlight: full-screen white that stays on
 - `/how-to-use` - setup, lighting, focus, browser compatibility, and saving
 - `/faq` - privacy, supported formats, color cast, browser, and workflow answers
 - `/guides/film-negatives` - film negative basics, formats, storage, and viewing
@@ -26,7 +27,7 @@ The camera stream stays on the user's device. Processing is done with Web APIs i
 - `/guides/film-vs-digital` - practical comparison of film and digital photography
 - `/llms.txt` - compact context file for AI assistants and answer engines
 
-Localized versions are available under `/ru`, `/es`, `/fr`, `/it`, and `/el`.
+Localized versions are available under each locale prefix in `lib/i18n.js`, such as `/zh` or `/ja`.
 
 ## Development
 

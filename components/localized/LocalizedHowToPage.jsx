@@ -1,7 +1,9 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import LightPageLink from "@/components/LightPageLink";
 import NegativeViewer from "@/components/NegativeViewer";
 import { getDictionary, localizedPath } from "@/lib/i18n";
+import { getLightContent } from "@/lib/light-content";
 import { buildHowToSchema } from "@/lib/schema";
 import { getPageDates } from "@/lib/page-dates";
 import { siteConfig } from "@/lib/site-config";
@@ -9,6 +11,7 @@ import { siteConfig } from "@/lib/site-config";
 export default function LocalizedHowToPage({ locale, content }) {
   const dictionary = getDictionary(locale);
   const dates = getPageDates("/how-to-use", locale);
+  const [pixelGrid] = getLightContent(locale).faqs;
 
   return (
     <>
@@ -40,6 +43,11 @@ export default function LocalizedHowToPage({ locale, content }) {
               <li key={step.name} id={`step-${index + 1}`}>
                 <h3>{step.name}</h3>
                 <p>{step.text}</p>
+                {index === 0 && (
+                  <p>
+                    <LightPageLink locale={locale}>{dictionary.viewer.lightLink}</LightPageLink>
+                  </p>
+                )}
               </li>
             ))}
           </ol>
@@ -78,10 +86,14 @@ export default function LocalizedHowToPage({ locale, content }) {
               <p>{problem.text}</p>
             </section>
           ))}
+          <section>
+            <h3>{pixelGrid.q}</h3>
+            <p>{pixelGrid.a}</p>
+          </section>
         </div>
 
         <h2>{content.tryTitle}</h2>
-        <NegativeViewer labels={dictionary.viewer} />
+        <NegativeViewer labels={dictionary.viewer} locale={locale} />
 
         <div className="cta-card">
           <span>{content.cta.text}</span>

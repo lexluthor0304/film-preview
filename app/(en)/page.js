@@ -3,6 +3,7 @@ import Image from "next/image";
 import NegativeViewer from "@/components/NegativeViewer";
 import ContestPromo from "@/components/ContestPromo";
 import JsonLd from "@/components/JsonLd";
+import LightPageLink from "@/components/LightPageLink";
 import NegativeConverterCta from "@/components/NegativeConverterCta";
 import { getDictionary } from "@/lib/i18n";
 import {
@@ -186,6 +187,9 @@ export default function HomePage() {
                 Open a blank white image on a second phone, a tablet, or a computer
                 screen at full brightness. A daylight window or a tracing-paper
                 lightbox also works. Even illumination is the key.
+              </p>
+              <p>
+                <LightPageLink>{getDictionary().viewer.lightLink}</LightPageLink>
               </p>
             </li>
             <li>

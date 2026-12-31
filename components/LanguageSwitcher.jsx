@@ -17,6 +17,7 @@ export default function LanguageSwitcher({ currentLocale = defaultLocale, label 
       <span className="language-switcher__label">{label}</span>
       <select
         value={currentLocale}
+        aria-label={label} // the visible label is hidden on phones
         onChange={(event) => {
           window.location.href = localizedPath(basePath, event.target.value);
         }}

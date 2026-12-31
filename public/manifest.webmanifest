@@ -36,6 +36,12 @@
   ],
   "shortcuts": [
     {
+      "name": "Lightbox",
+      "short_name": "Lightbox",
+      "description": "Turn this screen into a backlight for film",
+      "url": "/light"
+    },
+    {
       "name": "How to Use",
       "short_name": "Guide",
       "description": "Learn how to use the negative viewer",
