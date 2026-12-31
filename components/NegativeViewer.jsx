@@ -17,6 +17,7 @@ import {
   displayToSource,
   panDeltaToSource,
   fitRect,
+  previewCrop,
 } from "@/lib/view-transform";
 import { getDictionary } from "@/lib/i18n";
 import { siteConfig } from "@/lib/site-config";
@@ -753,17 +754,31 @@ export default function NegativeViewer({ labels }) {
     if (!imageCapture) return null;
     const pipeline = ensureCapturePipeline();
     if (!pipeline) return null;
+    const { videoWidth, videoHeight } = videoRef.current;
     const photoBlob = await imageCapture.takePhoto();
     let bitmap = await createImageBitmap(photoBlob);
-    const maxTex = pipeline.maxTextureSize;
-    if (bitmap.width > maxTex || bitmap.height > maxTex) {
-      const scale = maxTex / Math.max(bitmap.width, bitmap.height);
-      const resized = await createImageBitmap(bitmap, {
-        resizeWidth: Math.max(1, Math.floor(bitmap.width * scale)),
-        resizeHeight: Math.max(1, Math.floor(bitmap.height * scale)),
-      });
+    // Cut the still down to what the preview showed, so the saved photo matches
+    // the framing (and the frame guide) on screen.
+    const crop = previewCrop(bitmap.width, bitmap.height, videoWidth, videoHeight);
+    if (!crop) {
       bitmap.close();
-      bitmap = resized;
+      return null;
+    }
+    const scale = Math.min(1, pipeline.maxTextureSize / Math.max(crop.w, crop.h));
+    if (scale < 1 || crop.w < bitmap.width || crop.h < bitmap.height) {
+      const cropped = await createImageBitmap(
+        bitmap,
+        Math.round(crop.x),
+        Math.round(crop.y),
+        Math.round(crop.w),
+        Math.round(crop.h),
+        {
+          resizeWidth: Math.max(1, Math.floor(crop.w * scale)),
+          resizeHeight: Math.max(1, Math.floor(crop.h * scale)),
+        }
+      );
+      bitmap.close();
+      bitmap = cropped;
     }
     pipeline.setCorrection(currentCorrection());
     pipeline.setAdjust({
