@@ -497,7 +497,8 @@ main {
   max-height: 65%;
   overflow-y: auto;
 }
-.viewer__hud--hidden {
+/* Two classes, so this beats the plain .viewer__hud rule further down. */
+.viewer__hud.viewer__hud--hidden {
   display: none;
 }
 /* Compact chip-style controls in fullscreen so the video stays visible. */
