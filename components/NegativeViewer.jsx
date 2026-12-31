@@ -1231,7 +1231,6 @@ export default function NegativeViewer({ labels }) {
       pipelineRef.current?.dispose();
       pipelineRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const problemText = {

@@ -18,6 +18,8 @@ const eslintConfig = [
       "public/sw.js",
     ],
   },
+  // Without this, flat config skips .jsx files and says nothing.
+  { files: ["**/*.{js,jsx,mjs}"] },
   ...compat.extends("next/core-web-vitals"),
   {
     rules: {

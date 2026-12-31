@@ -22,6 +22,7 @@ export default function AppShell({ children, locale }) {
 
   return (
     <html lang={dictionary.htmlLang} dir={getLocaleDir(locale)}>
+      {/* eslint-disable-next-line @next/next/no-head-element -- root layout, moved out of app/ */}
       <head>
         {/* iOS PWA meta tags — required for Apple devices to treat this as a PWA */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
