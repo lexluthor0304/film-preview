@@ -48,11 +48,12 @@ function goTo(track, index) {
   if (slide) track.scrollLeft = slide.offsetLeft;
 }
 
+// Non-breaking spaces, so that a narrow column breaks only at the dots.
 const describe = ({ width, height, blob }) =>
   [
-    width && `${width} × ${height}`,
+    width && `${width}\u00a0×\u00a0${height}`,
     blob.type.replace("image/", "").toUpperCase(),
-    `${(blob.size / 1e6).toFixed(1)} MB`,
+    `${(blob.size / 1e6).toFixed(1)}\u00a0MB`,
   ]
     .filter(Boolean)
     .join(" · ");
