@@ -23,6 +23,7 @@ import {
 import { getDictionary } from "@/lib/i18n";
 import { siteConfig } from "@/lib/site-config";
 import { trackEvent } from "@/lib/analytics";
+import { deleteShots, loadShots, mergeShots, saveShots } from "@/lib/shot-store";
 
 const GAMMA_MIN = 1.0;
 const GAMMA_MAX = 2.4;
@@ -33,6 +34,8 @@ const EV_STEP = 0.1;
 const MAX_ZOOM = 8;
 const TAP_SLOP_PX = 8;
 const FLASH_MS = 320;
+const THUMB_HEIGHT = 216; // 72 CSS px on a 3x screen
+const UNDO_MS = 8000;
 const SETTINGS_KEY = "negative-viewer-settings-v1";
 
 const FILM_TYPES = ["color", "bw", "positive"];
@@ -89,6 +92,40 @@ function applyCpuColor(imageData, luts, filmType) {
     d[i + 2] = b;
   }
   return imageData;
+}
+
+// Every shot in the strip shows a small thumbnail; the full image takes over
+// only while it is on screen. A whole roll would otherwise be held in memory at
+// once, and a long-press must still save the photo at full size.
+function ShotImage({ shot, alt }) {
+  const imgRef = useRef(null);
+  const [src, setSrc] = useState(null);
+
+  useEffect(() => {
+    const thumbUrl = URL.createObjectURL(shot.thumb);
+    let fullUrl = null;
+    setSrc(thumbUrl);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        fullUrl ??= URL.createObjectURL(shot.blob);
+        setSrc(fullUrl);
+      } else if (fullUrl) {
+        setSrc(thumbUrl);
+        URL.revokeObjectURL(fullUrl);
+        fullUrl = null;
+      }
+    });
+    observer.observe(imgRef.current);
+    return () => {
+      observer.disconnect();
+      URL.revokeObjectURL(thumbUrl);
+      if (fullUrl) URL.revokeObjectURL(fullUrl);
+    };
+  }, [shot]);
+
+  // Object URLs are session-local blobs; next/image adds nothing.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={imgRef} src={src ?? undefined} alt={alt} />;
 }
 
 export default function NegativeViewer({ labels }) {
@@ -151,6 +188,8 @@ export default function NegativeViewer({ labels }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [hudHidden, setHudHidden] = useState(false);
   const [shots, setShots] = useState([]);
+  const [removedShots, setRemovedShots] = useState([]); // can still be brought back
+  const [shotsVolatile, setShotsVolatile] = useState(false); // storage failed
   const [flash, setFlash] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [canShareFiles, setCanShareFiles] = useState(false);
@@ -168,6 +207,25 @@ export default function NegativeViewer({ labels }) {
   useEffect(() => {
     shotsRef.current = shots;
   }, [shots]);
+
+  // Bring back the frames captured earlier in this browser.
+  useEffect(() => {
+    let cancelled = false;
+    loadShots()
+      .then((stored) => {
+        if (!cancelled) setShots((prev) => mergeShots(stored, prev));
+      })
+      .catch(() => setShotsVolatile(true));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!removedShots.length) return;
+    const timer = setTimeout(() => setRemovedShots([]), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [removedShots]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -720,19 +778,19 @@ export default function NegativeViewer({ labels }) {
 
   // ---- Capture & gallery -------------------------------------------------
 
-  const blobFromCanvas = (canvas) =>
-    new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  const blobFromCanvas = (canvas, type, quality) =>
+    new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 
   // Crop to the frame guide (in canvas pixel space) when a guide is active.
-  const cropForGuide = async (srcCanvas) => {
+  const cropForGuide = (srcCanvas) => {
     const aspect = GUIDE_ASPECTS[guideRef.current];
-    if (!aspect) return blobFromCanvas(srcCanvas);
+    if (!aspect) return srcCanvas;
     const rect = fitRect(srcCanvas.width, srcCanvas.height, aspect, GUIDE_FRACTION);
     const out = document.createElement("canvas");
     out.width = Math.max(1, Math.round(rect.w));
     out.height = Math.max(1, Math.round(rect.h));
     const ctx = out.getContext("2d");
-    if (!ctx) return blobFromCanvas(srcCanvas);
+    if (!ctx) return srcCanvas;
     ctx.drawImage(
       srcCanvas,
       rect.x,
@@ -744,7 +802,22 @@ export default function NegativeViewer({ labels }) {
       out.width,
       out.height
     );
-    return blobFromCanvas(out);
+    return out;
+  };
+
+  // The photo itself plus the thumbnail for the gallery strip.
+  const encodeShot = async (srcCanvas) => {
+    const canvas = cropForGuide(srcCanvas);
+    const scale = Math.min(1, THUMB_HEIGHT / canvas.height);
+    const small = document.createElement("canvas");
+    small.width = Math.max(1, Math.round(canvas.width * scale));
+    small.height = Math.max(1, Math.round(canvas.height * scale));
+    small.getContext("2d")?.drawImage(canvas, 0, 0, small.width, small.height);
+    const [blob, thumb] = await Promise.all([
+      blobFromCanvas(canvas, "image/png"),
+      blobFromCanvas(small, "image/jpeg", 0.8),
+    ]);
+    return blob && { blob, thumb: thumb ?? blob };
   };
 
   const ensureCapturePipeline = () => {
@@ -799,7 +872,7 @@ export default function NegativeViewer({ labels }) {
     pipeline.setView(viewRef.current);
     pipeline.renderFrame(bitmap);
     bitmap.close();
-    return cropForGuide(captureCanvasRef.current);
+    return encodeShot(captureCanvasRef.current);
   };
 
   const captureShot = async () => {
@@ -812,44 +885,49 @@ export default function NegativeViewer({ labels }) {
     } catch {
       // Vibration is best-effort.
     }
-    let blob = null;
+    let image = null;
     let method = "preview";
     // A frozen preview must save exactly what is on screen; takePhoto would
     // capture the live sensor instead.
     if (!frozenRef.current) {
       try {
-        blob = await highResShot();
-        if (blob) method = "full_res";
+        image = await highResShot();
+        if (image) method = "full_res";
       } catch {
-        blob = null;
+        image = null;
       }
     }
-    if (!blob && canvasRef.current) {
+    if (!image && canvasRef.current) {
       try {
-        blob = await cropForGuide(canvasRef.current);
+        image = await encodeShot(canvasRef.current);
       } catch {
-        blob = null;
+        image = null;
       }
     }
-    if (blob) {
+    if (image) {
       shotSeqRef.current += 1;
-      const shot = {
-        id: `${Date.now()}-${shotSeqRef.current}`,
-        url: URL.createObjectURL(blob),
-        blob,
-      };
-      setShots((prev) => [shot, ...prev]);
+      const createdAt = Date.now();
+      const shot = { id: `${createdAt}-${shotSeqRef.current}`, createdAt, ...image };
+      setShots((prev) => mergeShots([shot], prev));
+      keepShots([shot]);
       trackEvent("frame_capture", { method, film_type: filmTypeRef.current });
     }
     setCapturing(false);
   };
 
+  const keepShots = (list) => {
+    saveShots(list).catch(() => setShotsVolatile(true));
+  };
+
   const downloadShot = (shot) => {
     trackEvent("shot_download");
+    const url = URL.createObjectURL(shot.blob);
     const link = document.createElement("a");
-    link.href = shot.url;
+    link.href = url;
     link.download = `negative-viewer-${shot.id}.png`;
     link.click();
+    // Browsers read the blob after click() returns, so let go of it later.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   const shareShot = async (shot) => {
@@ -866,14 +944,17 @@ export default function NegativeViewer({ labels }) {
     }
   };
 
-  const deleteShot = (shot) => {
-    URL.revokeObjectURL(shot.url);
-    setShots((prev) => prev.filter((s) => s.id !== shot.id));
+  const removeShots = (gone) => {
+    const ids = gone.map((shot) => shot.id);
+    setShots((prev) => prev.filter((shot) => !ids.includes(shot.id)));
+    setRemovedShots(gone);
+    deleteShots(ids).catch(() => {});
   };
 
-  const clearShots = () => {
-    shotsRef.current.forEach((shot) => URL.revokeObjectURL(shot.url));
-    setShots([]);
+  const undoRemove = () => {
+    setShots((prev) => mergeShots(removedShots, prev));
+    keepShots(removedShots);
+    setRemovedShots([]);
   };
 
   const saveAllShots = async () => {
@@ -1071,7 +1152,6 @@ export default function NegativeViewer({ labels }) {
         videoEl.srcObject.getTracks().forEach((track) => track.stop());
       }
       releaseWakeLock();
-      shotsRef.current.forEach((shot) => URL.revokeObjectURL(shot.url));
       capturePipelineRef.current?.dispose();
       capturePipelineRef.current = null;
       pipelineRef.current?.dispose();
@@ -1357,6 +1437,14 @@ export default function NegativeViewer({ labels }) {
             )}
           </div>
         )}
+        {removedShots.length > 0 && (
+          <div className="viewer__undo" role="status">
+            <span>{t.shotsDeleted}</span>
+            <button type="button" onClick={undoRemove} className="btn btn--small">
+              {t.undo}
+            </button>
+          </div>
+        )}
         {shots.length > 0 && (
           <div className="viewer__gallery">
             <div className="viewer__gallery-header">
@@ -1373,22 +1461,22 @@ export default function NegativeViewer({ labels }) {
                 </button>
                 <button
                   type="button"
-                  onClick={clearShots}
+                  onClick={() => removeShots(shots)}
                   className="btn btn--small"
                 >
                   {t.clearAll}
                 </button>
               </div>
             </div>
+            <p
+              className={`viewer__gallery-note${shotsVolatile ? " viewer__gallery-note--warning" : ""}`}
+            >
+              {shotsVolatile ? t.galleryVolatile : t.galleryNote}
+            </p>
             <div className="viewer__gallery-strip">
               {shots.map((shot, index) => (
                 <figure key={shot.id} className="viewer__shot">
-                  {/* Object URLs are session-local blobs; next/image adds nothing. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={shot.url}
-                    alt={`${t.shotAlt} ${shots.length - index}`}
-                  />
+                  <ShotImage shot={shot} alt={`${t.shotAlt} ${shots.length - index}`} />
                   <div className="viewer__shot-actions">
                     <button
                       type="button"
@@ -1412,7 +1500,7 @@ export default function NegativeViewer({ labels }) {
                     )}
                     <button
                       type="button"
-                      onClick={() => deleteShot(shot)}
+                      onClick={() => removeShots([shot])}
                       className="btn btn--small"
                       title={t.deleteShot}
                       aria-label={t.deleteShot}

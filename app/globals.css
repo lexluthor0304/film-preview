@@ -792,6 +792,31 @@ main {
   display: flex;
   gap: 0.35rem;
 }
+.viewer__gallery-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+.viewer__gallery-note--warning {
+  color: var(--accent);
+}
+.viewer__undo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+/* Space is tight over the picture: only the warning stays. */
+.viewer--fullscreen .viewer__gallery-note {
+  display: none;
+}
+.viewer--fullscreen .viewer__gallery-note--warning {
+  display: block;
+  color: #ffc9b8;
+}
+.viewer--fullscreen .viewer__undo {
+  color: #eee;
+}
 .viewer__gallery-strip {
   display: flex;
   gap: 0.5rem;

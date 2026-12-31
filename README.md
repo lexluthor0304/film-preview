@@ -8,13 +8,13 @@ Live site: https://negativeviewer.tokugai.com
 
 - Converts 35mm, 120, 4x5, APS, 110, and other backlit negatives into a live positive preview.
 - Runs in modern mobile and desktop browsers with camera access.
-- Saves the current preview frame as a PNG.
+- Captures frames into a gallery that survives a reload, and saves them as PNGs.
 - Provides multilingual guide pages for viewing, digitizing, and comparing film workflows.
 - Publishes SEO and AI-readable surfaces including `robots.txt`, `sitemap.xml`, JSON-LD, and `llms.txt`.
 
 ## Privacy
 
-The camera stream stays on the user's device. Processing is done with Web APIs in the browser, and the app does not expose an upload endpoint for video or photo data.
+The camera stream stays on the user's device. Processing is done with Web APIs in the browser, and the app does not expose an upload endpoint for video or photo data. Captured frames are kept in the browser's own storage (IndexedDB) for up to 7 days, or until the user deletes them.
 
 ## Content
 
