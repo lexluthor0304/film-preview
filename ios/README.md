@@ -52,3 +52,7 @@ re-run `xcodegen generate`.
 
 Keep the shader math and sampler thresholds in sync with the web versions when
 tuning either side.
+
+Not ported yet: the web app now keeps checking the film base in the background
+and corrects itself after locking on to something else (`lib/base-tracker.js`).
+The native app still calibrates once per start.

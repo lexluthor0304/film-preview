@@ -7,7 +7,11 @@ import {
   DEFAULT_GAMMA,
 } from "@/lib/webgl-pipeline";
 import { manualSampleResult } from "@/lib/sample-base";
-import { calibrateCamera } from "@/lib/camera-calibration";
+import {
+  prepareManualSample,
+  trackFilmBase,
+  unlockCameraColor,
+} from "@/lib/camera-calibration";
 import { cameraErrorKind, isInAppBrowser } from "@/lib/camera-errors";
 import { srgbToLinear, linearToSrgb } from "@/lib/color";
 import {
@@ -143,6 +147,8 @@ export default function NegativeViewer({ labels }) {
   const nativeFullscreenRef = useRef(false);
   const wantFullscreenRef = useRef(false);
   const baseRef = useRef(null); // sampled base color, 0-255 per channel
+  const heldRef = useRef(null); // the base automatic calibration last settled on
+  const autoCalibrateRef = useRef(false);
   const gammaRef = useRef(DEFAULT_GAMMA);
   const evRef = useRef(0);
   const filmTypeRef = useRef("color");
@@ -161,7 +167,9 @@ export default function NegativeViewer({ labels }) {
   const shotsRef = useRef([]);
   const shotSeqRef = useRef(0);
 
-  const [calibrating, setCalibrating] = useState(false);
+  const [calibrating, setCalibrating] = useState(false); // getting ready to sample by hand
+  const [searching, setSearching] = useState(false); // looking for the base in the background
+  const [bwHint, setBwHint] = useState(false);
   const [calibrationMessage, setCalibrationMessage] = useState("");
   const [cameraLocked, setCameraLocked] = useState(false);
   const [samplePoint, setSamplePoint] = useState(null);
@@ -390,9 +398,9 @@ export default function NegativeViewer({ labels }) {
     setZoomUi(viewRef.current.zoom);
   };
 
-  const applyBase = (base, source) => {
+  const applyBase = (base, source, result = "applied") => {
     if (!base) return;
-    trackEvent("film_base_calibrate", { method: source, calibration_result: "applied" });
+    if (result) trackEvent("film_base_calibrate", { method: source, calibration_result: result });
     setCalibrationMessage("");
     baseRef.current = base;
     sampleSourceRef.current = source;
@@ -400,15 +408,23 @@ export default function NegativeViewer({ labels }) {
     pushColorState();
   };
 
-  const resetCorrection = () => {
-    calibrationRef.current?.abort();
-    setCalibrating(false);
-    setAutoRegion(null);
-    setCalibrationMessage("");
+  const dropBase = () => {
     baseRef.current = null;
+    heldRef.current = null;
     sampleSourceRef.current = "none";
     setSampleSource("none");
     pushColorState();
+  };
+
+  const resetCorrection = () => {
+    calibrationRef.current?.abort();
+    autoCalibrateRef.current = false;
+    setCalibrating(false);
+    setSearching(false);
+    setBwHint(false);
+    setAutoRegion(null);
+    setCalibrationMessage("");
+    dropBase();
   };
 
   const changeGamma = (value) => {
@@ -430,9 +446,9 @@ export default function NegativeViewer({ labels }) {
     trackEvent("film_type_select", { film_type: value });
     filmTypeRef.current = value;
     setFilmType(value);
-    cancelSample();
+    leaveSampling();
     resetCorrection();
-    pushColorState();
+    startTracking();
     persistSettings();
   };
 
@@ -573,61 +589,114 @@ export default function NegativeViewer({ labels }) {
     animationFrameRef.current = requestAnimationFrame(processVideo);
   };
 
-  const runCalibration = async (manual = false) => {
+  const releaseCameraColor = () => {
+    unlockCameraColor(streamRef.current);
+    setCameraLocked(false);
+  };
+
+  // Looks for the film base in the background for as long as the camera runs,
+  // and keeps checking it: people start the camera first and aim afterwards, so
+  // the first thing in view is often a table. `held` stays on screen meanwhile.
+  const startTracking = (held = null) => {
+    calibrationRef.current?.abort();
+    const stream = streamRef.current;
+    if (!stream) return;
+    if (filmTypeRef.current === "positive") {
+      releaseCameraColor(); // slides have no base to hold the exposure for
+      return;
+    }
+    const controller = new AbortController();
+    calibrationRef.current = controller;
+    autoCalibrateRef.current = true;
+    setSearching(true);
+    setBwHint(false);
+    setCalibrationMessage("");
+    let reported = false;
+    trackFilmBase({
+      stream,
+      video: videoRef.current,
+      filmType: filmTypeRef.current,
+      held,
+      signal: controller.signal,
+      onBase: ({ base, region, lit, replaced }) => {
+        heldRef.current = { base, lit };
+        // The same base is measured again once the exposure is locked; only
+        // count the first find and later corrections.
+        applyBase(base, "auto", replaced ? "replaced" : reported ? null : "applied");
+        reported = true;
+        setAutoRegion(region);
+        setSearching(false);
+        setBwHint(false);
+      },
+      onSearch: ({ keep }) => {
+        if (!keep) dropBase();
+        setSearching(true);
+        setBwHint(false);
+        setCalibrationMessage("");
+      },
+      onHint: (hint) => {
+        trackEvent("film_base_calibrate", { method: "auto", calibration_result: hint });
+        setBwHint(hint === "bwFilm");
+        setCalibrationMessage(hint === "noBase" ? "noBase" : "");
+      },
+      onLock: setCameraLocked,
+    }).catch((err) => {
+      if (err.name === "AbortError") return;
+      console.error("Film base tracking failed:", err);
+      trackEvent("film_base_calibrate", { method: "auto", calibration_result: "error" });
+      setSearching(false);
+      setCalibrationMessage("noBase");
+    });
+  };
+
+  const startSampling = async () => {
     calibrationRef.current?.abort();
     const controller = new AbortController();
     calibrationRef.current = controller;
     const video = videoRef.current;
     const stream = streamRef.current;
     if (!video || !stream) return;
+    const giveUp = (result, message) => {
+      trackEvent("film_base_calibrate", { method: "manual", calibration_result: result });
+      setCalibrating(false);
+      // Automatic calibration was paused for this; carry on where it left off.
+      if (autoCalibrateRef.current) startTracking(heldRef.current);
+      setCalibrationMessage(message);
+    };
     setCalibrating(true);
+    setSearching(false);
+    setBwHint(false);
     setCalibrationMessage("");
     setAutoRegion(null);
     try {
       // 凍結した画面での手動取樣は、その画面を維持する。
-      const result = frozenRef.current && manual
-        ? { locked: cameraLocked }
-        : await calibrateCamera(stream, video, filmTypeRef.current, controller.signal, { findBase: !manual });
+      const { ready, locked } = frozenRef.current
+        ? { ready: true, locked: cameraLocked }
+        : await prepareManualSample(stream, video, controller.signal);
       controller.signal.throwIfAborted();
       if (streamRef.current !== stream) return;
-      setCameraLocked(result.locked);
-      if (manual && result.reason === "unstable") {
-        trackEvent("film_base_calibrate", { method: "manual", calibration_result: "unstable" });
-        setCalibrationMessage("unstable");
+      setCameraLocked(locked);
+      if (!ready) {
+        giveUp("unstable", "unstable");
         return;
       }
-      if (manual) {
-        const frame = document.createElement("canvas");
-        frame.width = video.videoWidth;
-        frame.height = video.videoHeight;
-        frame.getContext("2d").drawImage(video, 0, 0);
-        calibrationFrameRef.current = frame;
-        samplingRef.current = true;
-        setArmSample(true);
-        setPendingSample(null);
-        setSampleWarning(null);
-        setSamplePoint(null);
-        setPanelOpen(false);
-        setHudHidden(false);
-        pushColorState();
-      } else if (result.base) {
-        applyBase(result.base, "auto");
-        setAutoRegion(result.region);
-      } else {
-        const reason = result.reason || "noBase";
-        trackEvent("film_base_calibrate", { method: "auto", calibration_result: reason });
-        setCalibrationMessage(reason);
-      }
+      const frame = document.createElement("canvas");
+      frame.width = video.videoWidth;
+      frame.height = video.videoHeight;
+      frame.getContext("2d").drawImage(video, 0, 0);
+      calibrationFrameRef.current = frame;
+      samplingRef.current = true;
+      setArmSample(true);
+      setPendingSample(null);
+      setSampleWarning(null);
+      setSamplePoint(null);
+      setPanelOpen(false);
+      setHudHidden(false);
+      pushColorState();
+      setCalibrating(false);
     } catch (err) {
-      if (err.name !== "AbortError") {
-        trackEvent("film_base_calibrate", {
-          method: manual ? "manual" : "auto",
-          calibration_result: "error",
-        });
-        setCalibrationMessage("noBase");
-      }
-    } finally {
-      if (calibrationRef.current === controller) setCalibrating(false);
+      // Whoever aborted this has already moved the viewer to its next state.
+      if (err.name !== "AbortError") giveUp("error", "noBase");
     }
   };
 
@@ -719,7 +788,7 @@ export default function NegativeViewer({ labels }) {
       processVideo();
       requestWakeLock();
       recomputeGuideSoon();
-      if (filmTypeRef.current !== "positive") runCalibration();
+      startTracking();
     } catch (err) {
       console.error("Camera Error:", err);
       reportProblem(cameraErrorKind(err));
@@ -730,8 +799,7 @@ export default function NegativeViewer({ labels }) {
   };
 
   const stopCamera = () => {
-    calibrationRef.current?.abort();
-    cancelSample();
+    leaveSampling();
     setCameraLocked(false);
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
@@ -744,8 +812,6 @@ export default function NegativeViewer({ labels }) {
     if (videoEl) videoEl.srcObject = null;
     frozenRef.current = false;
     setFrozen(false);
-    samplingRef.current = false;
-    setArmSample(false);
     releaseWakeLock();
     resetCorrection();
     resetView();
@@ -990,7 +1056,7 @@ export default function NegativeViewer({ labels }) {
     }
   };
 
-  const cancelSample = () => {
+  const leaveSampling = () => {
     calibrationRef.current?.abort();
     setCalibrating(false);
     samplingRef.current = false;
@@ -1003,10 +1069,18 @@ export default function NegativeViewer({ labels }) {
     pushColorState();
   };
 
+  const cancelSample = () => {
+    leaveSampling();
+    // Getting ready may have changed the exposure, so check the base again while
+    // the previous correction stays in place.
+    if (autoCalibrateRef.current) startTracking(heldRef.current);
+  };
+
   const confirmSample = () => {
     if (!pendingSample) return;
     const base = pendingSample;
-    cancelSample();
+    leaveSampling();
+    autoCalibrateRef.current = false;
     applyBase(base, "manual");
   };
 
@@ -1086,7 +1160,7 @@ export default function NegativeViewer({ labels }) {
 
   const toggleSample = () => {
     if (samplingRef.current || calibrating) cancelSample();
-    else runCalibration(true);
+    else startSampling();
   };
 
   // Desktop wheel zoom; React's synthetic wheel listener is passive, so we
@@ -1175,7 +1249,7 @@ export default function NegativeViewer({ labels }) {
   let statusLabel = t.statusUncorrected;
   if (sampleSource === "auto") statusLabel = t.baseAutoLocked;
   if (sampleSource === "manual") statusLabel = t.baseManualLocked;
-  if (calibrating) statusLabel = t.findingBase;
+  if (calibrating || (searching && !frozen && !calibrationMessage)) statusLabel = t.findingBase;
 
   return (
     <div
@@ -1352,7 +1426,7 @@ export default function NegativeViewer({ labels }) {
         </div>}
         {isCameraOn && panelOpen && (
           <div className="viewer__panel">
-            {showNegativeControls && <button type="button" className="btn" disabled={calibrating || frozen} onClick={() => { setPanelOpen(false); runCalibration(); }}>{t.findBaseAgain}</button>}
+            {showNegativeControls && <button type="button" className="btn" disabled={calibrating || frozen} onClick={() => { setPanelOpen(false); dropBase(); startTracking(); }}>{t.findBaseAgain}</button>}
             <label className="viewer__field">
               <span>{t.filmType}</span>
               <select
@@ -1367,7 +1441,10 @@ export default function NegativeViewer({ labels }) {
             {showNegativeControls && isCorrected && (
               <button
                 type="button"
-                onClick={resetCorrection}
+                onClick={() => {
+                  resetCorrection();
+                  releaseCameraColor();
+                }}
                 className="btn btn--small"
               >
                 {t.resetColorCast}
@@ -1515,11 +1592,18 @@ export default function NegativeViewer({ labels }) {
         )}
       </div>
       {showNegativeControls && !armSample && !(isFullscreen && hudHidden) && (
-        <p className="viewer__status" role="status">
-          {statusLabel}
-          {calibrationMessage && <span className="viewer__status-detail">{t[`sampleError_${calibrationMessage}`]}</span>}
-          {isCorrected && !calibrating && <span className="viewer__status-detail">{cameraLocked ? t.cameraColorLocked : t.cameraColorAuto}</span>}
-        </p>
+        <div className="viewer__status">
+          <p role="status">
+            {bwHint ? t.bwFilmHint : statusLabel}
+            {calibrationMessage && <span className="viewer__status-detail">{t[`sampleError_${calibrationMessage}`]}</span>}
+            {isCorrected && !calibrating && !searching && <span className="viewer__status-detail">{cameraLocked ? t.cameraColorLocked : t.cameraColorAuto}</span>}
+          </p>
+          {bwHint && (
+            <button type="button" className="btn btn--small" onClick={() => changeFilmType("bw")}>
+              {t.switchToBw}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

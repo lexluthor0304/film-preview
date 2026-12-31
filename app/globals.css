@@ -554,7 +554,7 @@ main {
   padding: 0.35rem 0.75rem;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
-  border-radius: 999px;
+  border-radius: 1.1rem;
   font-size: 0.8rem;
 }
 .viewer--fullscreen .viewer__notice {
@@ -689,6 +689,13 @@ main {
   margin: 0.5rem 0 0;
   color: var(--ink-soft);
   font-size: 0.9rem;
+}
+.viewer__status p {
+  margin: 0;
+}
+.viewer__status .btn {
+  min-height: 44px;
+  margin-top: 0.45rem;
 }
 .viewer__panel {
   display: flex;
