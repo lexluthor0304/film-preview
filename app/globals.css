@@ -557,8 +557,7 @@ main {
   border-radius: 999px;
   font-size: 0.8rem;
 }
-.viewer--fullscreen .viewer__notice,
-.viewer--fullscreen .viewer__error {
+.viewer--fullscreen .viewer__notice {
   position: absolute;
   top: calc(3.5rem + env(safe-area-inset-top));
   left: 1rem;
@@ -583,16 +582,30 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1rem;
   text-align: center;
   color: #cfcabf;
   padding: 1rem;
 }
 .viewer__placeholder p {
-  margin: 0.25rem 0;
+  margin: 0;
+  max-width: 34rem;
 }
 .viewer__placeholder-sub {
   font-size: 0.85rem;
   opacity: 0.75;
+}
+.viewer__problem {
+  color: #ffc9b8;
+}
+.viewer__placeholder a {
+  color: #f0e9d8;
+}
+/* The .btn rule comes later, so outrank it. */
+.viewer__placeholder .viewer__start-button {
+  min-height: 56px;
+  padding: 0.8rem 1.75rem;
+  font-size: 1.1rem;
 }
 .viewer__hud {
   display: flex;
@@ -643,15 +656,13 @@ main {
   }
 }
 .viewer__converter-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-decoration: none;
 }
 .viewer--fullscreen .viewer__converter-link {
   display: none;
-}
-.viewer__error {
-  margin-top: 0.5rem;
-  color: #b91c1c;
-  font-size: 0.95rem;
 }
 .viewer__notice {
   margin: 0 0 0.85rem;

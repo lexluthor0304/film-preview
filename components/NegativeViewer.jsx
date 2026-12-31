@@ -8,6 +8,7 @@ import {
 } from "@/lib/webgl-pipeline";
 import { manualSampleResult } from "@/lib/sample-base";
 import { calibrateCamera } from "@/lib/camera-calibration";
+import { cameraErrorKind, isInAppBrowser } from "@/lib/camera-errors";
 import { srgbToLinear, linearToSrgb } from "@/lib/color";
 import {
   clampValue,
@@ -103,6 +104,7 @@ export default function NegativeViewer({ labels }) {
   const calibrationFrameRef = useRef(null);
   const loupeRef = useRef(null);
   const nativeFullscreenRef = useRef(false);
+  const wantFullscreenRef = useRef(false);
   const baseRef = useRef(null); // sampled base color, 0-255 per channel
   const gammaRef = useRef(DEFAULT_GAMMA);
   const evRef = useRef(0);
@@ -130,7 +132,9 @@ export default function NegativeViewer({ labels }) {
   const [sampleWarning, setSampleWarning] = useState(null);
   const [autoRegion, setAutoRegion] = useState(null);
   const [isCameraOn, setIsCameraOn] = useState(false);
-  const [error, setError] = useState("");
+  const [starting, setStarting] = useState(false);
+  const [problem, setProblem] = useState(null); // why the camera did not start
+  const [linkCopied, setLinkCopied] = useState(false);
   const [insecureContext, setInsecureContext] = useState(false);
   const [isCorrected, setIsCorrected] = useState(false);
   const [gamma, setGamma] = useState(DEFAULT_GAMMA);
@@ -270,11 +274,18 @@ export default function NegativeViewer({ labels }) {
   const enterFullscreenPreview = () => {
     setIsFullscreen(true);
     setHudHidden(false);
+    wantFullscreenRef.current = true;
     const el = viewerRef.current;
     if (!el || document.fullscreenElement || !el.requestFullscreen) return;
     el
       .requestFullscreen({ navigationUI: "hide" })
       .then(() => {
+        // The camera can be refused before the browser gets here; without this
+        // the page would stay in native fullscreen with no way out in sight.
+        if (!wantFullscreenRef.current) {
+          document.exitFullscreen?.().catch(() => {});
+          return;
+        }
         nativeFullscreenRef.current = true;
       })
       .catch(() => {
@@ -285,6 +296,7 @@ export default function NegativeViewer({ labels }) {
   const exitFullscreenPreview = () => {
     setIsFullscreen(false);
     setHudHidden(false);
+    wantFullscreenRef.current = false;
     nativeFullscreenRef.current = false;
     if (document.fullscreenElement) {
       document.exitFullscreen?.().catch(() => {});
@@ -574,39 +586,42 @@ export default function NegativeViewer({ labels }) {
     wakeLockRef.current = null;
   };
 
-  const cameraErrorKind = (err) => {
-    switch (err?.name) {
-      case "NotAllowedError":
-      case "SecurityError":
-        return "permission";
-      case "NotFoundError":
-      case "OverconstrainedError":
-        return "no_camera";
-      case "NotReadableError":
-      case "AbortError":
-        return "busy";
-      default:
-        return "other";
+  const reportProblem = (kind) => {
+    trackEvent("camera_error", { error_type: kind });
+    const blocked = kind === "permission" || kind === "unsupported";
+    setProblem(blocked && isInAppBrowser(navigator.userAgent) ? "in_app" : kind);
+  };
+
+  const copyPageLink = async () => {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+    } catch {
+      // In-app browsers, where this button matters most, often lack the
+      // asynchronous clipboard API.
+      const field = document.createElement("textarea");
+      field.value = url;
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      setLinkCopied(document.execCommand("copy"));
+      field.remove();
     }
   };
 
-  const cameraErrorMessage = (kind) =>
-    ({
-      permission: t.errorPermission,
-      no_camera: t.errorNoCamera,
-      busy: t.errorCameraBusy,
-    })[kind] || t.cameraError;
-
   const startCamera = async () => {
-    setError("");
+    if (starting) return;
+    setStarting(true);
+    setProblem(null);
     const autoFullscreen = shouldAutoFullscreen();
     if (autoFullscreen) {
       enterFullscreenPreview();
     }
     try {
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-        trackEvent("camera_error", { error_type: "unsupported" });
-        setError(t.cameraUnsupported);
+        reportProblem("unsupported");
         if (autoFullscreen) exitFullscreenPreview();
         return;
       }
@@ -637,26 +652,22 @@ export default function NegativeViewer({ labels }) {
       await videoEl.play();
       frozenRef.current = false;
       setFrozen(false);
-      const waitForSize = () => {
-        if (videoEl.videoWidth > 0) {
-          trackEvent("camera_start", { film_type: filmTypeRef.current });
-          setIsCameraOn(true);
-          isCameraOnRef.current = true;
-          processVideo();
-          requestWakeLock();
-          recomputeGuideSoon();
-          if (filmTypeRef.current !== "positive") runCalibration();
-        } else {
-          requestAnimationFrame(waitForSize);
-        }
-      };
-      waitForSize();
+      while (!videoEl.videoWidth) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      trackEvent("camera_start", { film_type: filmTypeRef.current });
+      setIsCameraOn(true);
+      isCameraOnRef.current = true;
+      processVideo();
+      requestWakeLock();
+      recomputeGuideSoon();
+      if (filmTypeRef.current !== "positive") runCalibration();
     } catch (err) {
       console.error("Camera Error:", err);
-      const kind = cameraErrorKind(err);
-      trackEvent("camera_error", { error_type: kind });
-      setError(cameraErrorMessage(kind));
+      reportProblem(cameraErrorKind(err));
       if (autoFullscreen) exitFullscreenPreview();
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -1069,6 +1080,15 @@ export default function NegativeViewer({ labels }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const problemText = {
+    unsupported: t.cameraUnsupported,
+    permission: t.errorPermission,
+    no_camera: t.errorNoCamera,
+    busy: t.errorCameraBusy,
+    in_app: t.errorInApp,
+    other: t.cameraError,
+  }[problem];
+
   const showColorControls = isCameraOn;
   const showNegativeControls = showColorControls && filmType !== "positive";
 
@@ -1134,11 +1154,36 @@ export default function NegativeViewer({ labels }) {
           </button>
         )}
         {!isCameraOn && (
-          <div className="viewer__placeholder" aria-hidden="true">
-            <p>{t.placeholder}</p>
-            <p className="viewer__placeholder-sub">
-              {t.placeholderSub}
-            </p>
+          <div className="viewer__placeholder">
+            {problem ? (
+              <p className="viewer__problem" role="alert">{problemText}</p>
+            ) : (
+              <p>{t.placeholder}</p>
+            )}
+            {problem === "in_app" && (
+              <button type="button" onClick={copyPageLink} className="btn btn--primary">
+                {linkCopied ? t.linkCopied : t.copyLink}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={startCamera}
+              disabled={insecureContext || starting}
+              className={`btn viewer__start-button${problem === "in_app" ? "" : " btn--primary"}`}
+            >
+              {starting ? t.startingCamera : t.startCamera}
+            </button>
+            {problem ? (
+              <a
+                href={siteConfig.negativeConverterUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t.convertPhotos}
+              </a>
+            ) : (
+              <p className="viewer__placeholder-sub">{t.placeholderSub}</p>
+            )}
           </div>
         )}
       </div>
@@ -1154,18 +1199,9 @@ export default function NegativeViewer({ labels }) {
             <button type="button" className="btn btn--primary" disabled={!pendingSample} aria-describedby="sample-feedback" onClick={confirmSample}>{t.useSample}</button>
           </div>
         ) : <div className="viewer__controls">
-          {isCameraOn ? (
+          {isCameraOn && (
             <button type="button" onClick={stopCamera} className="btn viewer__stop-button">
               {t.stopCamera}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={startCamera}
-              disabled={insecureContext}
-              className="btn btn--primary"
-            >
-              {t.startCamera}
             </button>
           )}
           {showNegativeControls && (
@@ -1191,14 +1227,16 @@ export default function NegativeViewer({ labels }) {
               {frozen ? t.resume : t.freeze}
             </button>
           )}
-          <button
-            type="button"
-            onClick={captureShot}
-            disabled={!isCameraOn || capturing || calibrating || armSample}
-            className="btn viewer__capture-button"
-          >
-            {t.capture}
-          </button>
+          {isCameraOn && (
+            <button
+              type="button"
+              onClick={captureShot}
+              disabled={capturing || calibrating || armSample}
+              className="btn viewer__capture-button"
+            >
+              {t.capture}
+            </button>
+          )}
           <a
             className="btn viewer__converter-link"
             href={siteConfig.negativeConverterUrl}
@@ -1219,16 +1257,18 @@ export default function NegativeViewer({ labels }) {
               {t.adjust}
             </button>
           )}
-          <button
-            type="button"
-            onClick={() =>
-              isFullscreen ? exitFullscreenPreview() : enterFullscreenPreview()
-            }
-            className="btn viewer__fullscreen-button"
-            aria-pressed={isFullscreen}
-          >
-            {isFullscreen ? t.exitFullscreen : t.fullscreen}
-          </button>
+          {(isCameraOn || isFullscreen) && (
+            <button
+              type="button"
+              onClick={() =>
+                isFullscreen ? exitFullscreenPreview() : enterFullscreenPreview()
+              }
+              className="btn viewer__fullscreen-button"
+              aria-pressed={isFullscreen}
+            >
+              {isFullscreen ? t.exitFullscreen : t.fullscreen}
+            </button>
+          )}
         </div>}
         {isCameraOn && panelOpen && (
           <div className="viewer__panel">
@@ -1391,11 +1431,6 @@ export default function NegativeViewer({ labels }) {
           {statusLabel}
           {calibrationMessage && <span className="viewer__status-detail">{t[`sampleError_${calibrationMessage}`]}</span>}
           {isCorrected && !calibrating && <span className="viewer__status-detail">{cameraLocked ? t.cameraColorLocked : t.cameraColorAuto}</span>}
-        </p>
-      )}
-      {error && (
-        <p className="viewer__error" role="alert">
-          {error}
         </p>
       )}
     </div>
