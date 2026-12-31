@@ -25,6 +25,8 @@ import {
   previewCrop,
 } from "@/lib/view-transform";
 import LightPageLink from "@/components/LightPageLink";
+import PhotoViewer from "@/components/PhotoViewer";
+import ShotImage from "@/components/ShotImage";
 import { defaultLocale, getDictionary } from "@/lib/i18n";
 import { siteConfig } from "@/lib/site-config";
 import { trackEvent } from "@/lib/analytics";
@@ -41,6 +43,8 @@ const MAX_ZOOM = 8;
 const TAP_SLOP_PX = 8;
 const FLASH_MS = 320;
 const THUMB_HEIGHT = 216; // 72 CSS px on a 3x screen
+// Arguments for toBlob(). A photo is about 5 times smaller as JPEG.
+const PHOTO_FORMATS = { jpeg: ["image/jpeg", 0.95], png: ["image/png"] };
 const UNDO_MS = 8000;
 const SETTINGS_KEY = "negative-viewer-settings-v1";
 
@@ -49,6 +53,9 @@ const FILM_TYPE_INDEX = { color: 0, bw: 1, positive: 2 };
 // Aspect ratios for the frame guide, keyed by select value.
 const GUIDE_ASPECTS = { "3:2": 3 / 2, "1:1": 1, "4:3": 4 / 3, "5:4": 5 / 4 };
 const GUIDE_FRACTION = 0.9;
+
+const shotFileName = (shot) =>
+  `negative-viewer-${shot.id}.${shot.blob.type === "image/png" ? "png" : "jpg"}`;
 
 function buildLuts(correction, ev = 0, filmType = "color") {
   const luts = [new Uint8Array(256), new Uint8Array(256), new Uint8Array(256)];
@@ -100,40 +107,6 @@ function applyCpuColor(imageData, luts, filmType) {
   return imageData;
 }
 
-// Every shot in the strip shows a small thumbnail; the full image takes over
-// only while it is on screen. A whole roll would otherwise be held in memory at
-// once, and a long-press must still save the photo at full size.
-function ShotImage({ shot, alt }) {
-  const imgRef = useRef(null);
-  const [src, setSrc] = useState(null);
-
-  useEffect(() => {
-    const thumbUrl = URL.createObjectURL(shot.thumb);
-    let fullUrl = null;
-    setSrc(thumbUrl);
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        fullUrl ??= URL.createObjectURL(shot.blob);
-        setSrc(fullUrl);
-      } else if (fullUrl) {
-        setSrc(thumbUrl);
-        URL.revokeObjectURL(fullUrl);
-        fullUrl = null;
-      }
-    });
-    observer.observe(imgRef.current);
-    return () => {
-      observer.disconnect();
-      URL.revokeObjectURL(thumbUrl);
-      if (fullUrl) URL.revokeObjectURL(fullUrl);
-    };
-  }, [shot]);
-
-  // Object URLs are session-local blobs; next/image adds nothing.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img ref={imgRef} src={src ?? undefined} alt={alt} />;
-}
-
 export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const t = labels || getDictionary("en").viewer;
   const videoRef = useRef(null);
@@ -155,6 +128,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const evRef = useRef(0);
   const filmTypeRef = useRef("color");
   const guideRef = useRef("off");
+  const formatRef = useRef("jpeg");
   const sampleSourceRef = useRef("none");
   const lutRef = useRef(null);
   const streamRef = useRef(null);
@@ -168,6 +142,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const capturePipelineRef = useRef(null);
   const shotsRef = useRef([]);
   const shotSeqRef = useRef(0);
+  const coveredRef = useRef(false); // a large photo hides the live picture
 
   const [calibrating, setCalibrating] = useState(false); // getting ready to sample by hand
   const [searching, setSearching] = useState(false); // looking for the base in the background
@@ -189,6 +164,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const [filmType, setFilmType] = useState("color");
   const [guide, setGuide] = useState("off");
   const [guideStyle, setGuideStyle] = useState(null);
+  const [format, setFormat] = useState("jpeg");
   const [sampleSource, setSampleSource] = useState("none"); // "none" | "auto" | "manual"
   const [armSample, setArmSample] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -198,6 +174,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [hudHidden, setHudHidden] = useState(false);
   const [shots, setShots] = useState([]);
+  const [photoId, setPhotoId] = useState(null); // the shot on show in the large preview
   const [removedShots, setRemovedShots] = useState([]); // can still be brought back
   const [shotsVolatile, setShotsVolatile] = useState(false); // storage failed
   const [flash, setFlash] = useState(false);
@@ -242,7 +219,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e) => {
-      if (e.key === "Escape") setIsFullscreen(false);
+      if (e.key === "Escape" && !coveredRef.current) setIsFullscreen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -302,14 +279,18 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
           guideRef.current = saved.guide;
           setGuide(saved.guide);
         }
+        if (PHOTO_FORMATS[saved.format]) {
+          formatRef.current = saved.format;
+          setFormat(saved.format);
+        }
       }
     } catch {
       // Ignore malformed settings.
     }
     pushColorState();
     try {
-      const probe = new File([new Uint8Array([0])], "probe.png", {
-        type: "image/png",
+      const probe = new File([new Uint8Array([0])], "probe.jpg", {
+        type: "image/jpeg",
       });
       setCanShareFiles(Boolean(navigator.canShare?.({ files: [probe] })));
     } catch {
@@ -327,6 +308,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
           ev: evRef.current,
           filmType: filmTypeRef.current,
           guide: guideRef.current,
+          format: formatRef.current,
         })
       );
     } catch {
@@ -490,6 +472,12 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     persistSettings();
   };
 
+  const changeFormat = (value) => {
+    formatRef.current = value;
+    setFormat(value);
+    persistSettings();
+  };
+
   const changeZoom = (value) => {
     const view = viewRef.current;
     view.zoom = clampValue(value, 1, MAX_ZOOM);
@@ -589,6 +577,17 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
       renderCpuFrame(videoEl);
     }
     animationFrameRef.current = requestAnimationFrame(processVideo);
+  };
+
+  const pauseDrawing = () => {
+    cancelAnimationFrame(animationFrameRef.current);
+    animationFrameRef.current = 0;
+  };
+
+  const resumePreview = () => {
+    if (!isCameraOnRef.current || document.hidden || coveredRef.current) return;
+    if (!frozenRef.current) videoRef.current?.play().catch(() => {});
+    if (!animationFrameRef.current) processVideo();
   };
 
   const releaseCameraColor = () => {
@@ -796,10 +795,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const stopCamera = () => {
     leaveSampling();
     setCameraLocked(false);
-    if (animationFrameRef.current) {
-      cancelAnimationFrame(animationFrameRef.current);
-      animationFrameRef.current = 0;
-    }
+    pauseDrawing();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     imageCaptureRef.current = null;
@@ -875,10 +871,11 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     small.height = Math.max(1, Math.round(canvas.height * scale));
     small.getContext("2d")?.drawImage(canvas, 0, 0, small.width, small.height);
     const [blob, thumb] = await Promise.all([
-      blobFromCanvas(canvas, "image/png"),
+      blobFromCanvas(canvas, ...PHOTO_FORMATS[formatRef.current]),
       blobFromCanvas(small, "image/jpeg", 0.8),
     ]);
-    return blob && { blob, thumb: thumb ?? blob };
+    const { width, height } = canvas;
+    return blob && { blob, thumb: thumb ?? blob, width, height };
   };
 
   const ensureCapturePipeline = () => {
@@ -985,7 +982,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     const url = URL.createObjectURL(shot.blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `negative-viewer-${shot.id}.png`;
+    link.download = shotFileName(shot);
     link.click();
     // Browsers read the blob after click() returns, so let go of it later.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -993,9 +990,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
 
   const shareShot = async (shot) => {
     try {
-      const file = new File([shot.blob], `negative-viewer-${shot.id}.png`, {
-        type: "image/png",
-      });
+      const file = new File([shot.blob], shotFileName(shot), { type: shot.blob.type });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
         trackEvent("share", { method: "web_share", content_type: "image" });
@@ -1016,6 +1011,25 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     setShots((prev) => mergeShots(removedShots, prev));
     keepShots(removedShots);
     setRemovedShots([]);
+    if (photoId) setPhotoId(removedShots[0].id);
+  };
+
+  const openPhoto = (id) => {
+    trackEvent("shot_open");
+    setPhotoId(id);
+  };
+
+  const closePhoto = () => {
+    setPhotoId(null);
+    // Return to the photo that was on show last, not to the one that was tapped.
+    requestAnimationFrame(() => document.getElementById(`shot-${photoId}`)?.focus());
+  };
+
+  const removeOpenPhoto = (shot) => {
+    const index = shots.indexOf(shot);
+    const neighbor = shots[index + 1] ?? shots[index - 1];
+    removeShots([shot]);
+    setPhotoId(neighbor?.id ?? null);
   };
 
   const saveAllShots = async () => {
@@ -1176,22 +1190,26 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
 
   // Pause the render loop while the tab is hidden; resume when it returns.
   useEffect(() => {
-    const onVisibility = () => {
-      if (document.hidden) {
-        if (animationFrameRef.current) {
-          cancelAnimationFrame(animationFrameRef.current);
-          animationFrameRef.current = 0;
-        }
-        return;
-      }
-      if (!isCameraOnRef.current) return;
-      if (!frozenRef.current) videoRef.current?.play().catch(() => {});
-      if (!animationFrameRef.current) processVideo();
-    };
+    const onVisibility = () => (document.hidden ? pauseDrawing() : resumePreview());
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Hold the picture while a large photo covers it. People lower the phone to
+  // look at a photo, and the film base must not be searched on the table.
+  const photoOpen = photoId !== null;
+  useEffect(() => {
+    if (!photoOpen) return;
+    coveredRef.current = true;
+    pauseDrawing();
+    videoRef.current?.pause();
+    return () => {
+      coveredRef.current = false;
+      resumePreview();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoOpen]);
 
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
@@ -1242,6 +1260,15 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   if (sampleSource === "auto") statusLabel = t.baseAutoLocked;
   if (sampleSource === "manual") statusLabel = t.baseManualLocked;
   if (calibrating || (searching && !frozen && !calibrationMessage)) statusLabel = t.findingBase;
+
+  const undoBar = removedShots.length > 0 && (
+    <div className="viewer__undo" role="status">
+      <span>{t.shotsDeleted}</span>
+      <button type="button" onClick={undoRemove} className="btn btn--small">
+        {t.undo}
+      </button>
+    </div>
+  );
 
   return (
     <div
@@ -1507,16 +1534,16 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
                 <output>{gamma.toFixed(2)}</output>
               </label>
             )}
+            <label className="viewer__field">
+              <span>{t.photoFormat}</span>
+              <select value={format} onChange={(e) => changeFormat(e.target.value)}>
+                <option value="jpeg">JPEG</option>
+                <option value="png">{t.formatPng}</option>
+              </select>
+            </label>
           </div>
         )}
-        {removedShots.length > 0 && (
-          <div className="viewer__undo" role="status">
-            <span>{t.shotsDeleted}</span>
-            <button type="button" onClick={undoRemove} className="btn btn--small">
-              {t.undo}
-            </button>
-          </div>
-        )}
+        {undoBar}
         {shots.length > 0 && (
           <div className="viewer__gallery">
             <div className="viewer__gallery-header">
@@ -1548,7 +1575,15 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
             <div className="viewer__gallery-strip">
               {shots.map((shot, index) => (
                 <figure key={shot.id} className="viewer__shot">
-                  <ShotImage shot={shot} alt={`${t.shotAlt} ${shots.length - index}`} />
+                  <button
+                    type="button"
+                    id={`shot-${shot.id}`}
+                    onClick={() => openPhoto(shot.id)}
+                    className="viewer__shot-open"
+                    title={t.viewPhoto}
+                  >
+                    <ShotImage shot={shot} alt={`${t.shotAlt} ${shots.length - index}`} />
+                  </button>
                   <div className="viewer__shot-actions">
                     <button
                       type="button"
@@ -1599,6 +1634,21 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
             </button>
           )}
         </div>
+      )}
+      {photoOpen && (
+        <PhotoViewer
+          shots={shots}
+          currentId={photoId}
+          labels={t}
+          canShare={canShareFiles}
+          onShow={setPhotoId}
+          onSave={downloadShot}
+          onShare={shareShot}
+          onRemove={removeOpenPhoto}
+          onClose={closePhoto}
+        >
+          {undoBar}
+        </PhotoViewer>
       )}
     </div>
   );

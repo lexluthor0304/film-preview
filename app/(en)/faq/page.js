@@ -25,7 +25,7 @@ const faqs = [
   },
   {
     q: "Does the site upload my camera feed or photos?",
-    a: "No. Every frame is inverted locally in your browser using the HTML Canvas API. The video stream never leaves your device. Saving a photo creates a PNG on your device only — nothing is sent to any server.",
+    a: "No. Every frame is inverted locally in your browser using the HTML Canvas API. The video stream never leaves your device. Saving a photo creates a file on your device only — nothing is sent to any server.",
   },
   {
     q: "What film formats does the viewer work with?",
@@ -49,7 +49,7 @@ const faqs = [
   },
   {
     q: "How do I save a photo?",
-    a: "Press Capture while the camera is running. Each capture goes into the Captured frames gallery under the viewer, where you can save it as a PNG, share it, or use Save all. When the browser supports it, Capture takes a full-resolution still from the camera instead of the preview frame. Files are named negative-viewer-<timestamp>.png and go to your Downloads (the Files app on iOS).",
+    a: "Press Capture while the camera is running. Each capture goes into the Captured frames gallery under the viewer, where you can save it as a JPEG, share it, or use Save all. When the browser supports it, Capture takes a full-resolution still from the camera instead of the preview frame. Files are named negative-viewer-<timestamp>.jpg and go to your Downloads (the Files app on iOS).",
   },
   {
     q: "Can I batch-process a whole roll?",

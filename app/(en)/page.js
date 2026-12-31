@@ -56,7 +56,7 @@ const featureList = [
   "Color negative, B&W negative, and slide modes",
   "Works on phone, tablet, and laptop browsers",
   "Privacy-first: video never leaves your device",
-  "Capture frames, then save them as PNGs or share them",
+  "Capture frames, check them at full size, then save or share them",
   "Works with 35mm, 120, 4×5, and APS negatives",
   "Connects to Negative Converter for saved files and orange-mask correction",
 ];
@@ -161,7 +161,7 @@ export default function HomePage() {
               <h3>Capture, save, share</h3>
               <p>
                 Press <em>Capture</em> to collect frames in a gallery, then save them
-                as PNGs or share them. Where the browser allows it, captures use the
+                as JPEGs or share them. Where the browser allows it, captures use the
                 camera's full resolution.
               </p>
             </div>
@@ -205,7 +205,7 @@ export default function HomePage() {
               <p>
                 Allow camera access when prompted. Move closer or farther until a
                 single frame fills the viewport. Press <em>Capture</em> to keep a
-                frame, then save it as a PNG.
+                frame, then save it as a JPEG.
               </p>
             </li>
           </ol>

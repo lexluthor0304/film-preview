@@ -848,6 +848,13 @@ main {
   border-radius: 4px;
   background: #111;
 }
+.viewer__shot-open {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: zoom-in;
+}
 .viewer__shot-actions {
   display: flex;
   gap: 0.25rem;
@@ -992,6 +999,214 @@ main {
 .cta-card a {
   color: #fff;
   font-weight: 700;
+}
+
+/* One captured photo on the whole screen. */
+body:has(.photo) {
+  overflow: hidden;
+}
+.photo {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #000;
+  color: #eee;
+}
+/* Photos are swiped sideways; keep the browser from zooming or reloading the
+   page. Every scroll container has to repeat this. */
+.photo,
+.photo__track,
+.photo__slide {
+  touch-action: pan-x;
+}
+.photo[open] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.photo__bar,
+.photo__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem calc(0.75rem + env(safe-area-inset-right)) 0.5rem
+    calc(0.75rem + env(safe-area-inset-left));
+}
+.photo__bar {
+  padding-top: calc(0.5rem + env(safe-area-inset-top));
+}
+.photo__actions {
+  padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
+  justify-content: center;
+}
+.photo__info {
+  flex: 1;
+  margin: 0;
+  color: #bbb;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.photo__info strong {
+  display: block;
+  color: #fff;
+  font-size: 1rem;
+}
+.photo__button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(30, 30, 30, 0.6);
+  color: #fff;
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.photo__zoom,
+.photo__step {
+  font-size: 1.6rem;
+}
+.photo__button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.photo__stage {
+  position: relative;
+}
+.photo__track {
+  position: relative;
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  /* A tap or double-click must not tint the photo. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.photo__slide {
+  flex: 0 0 100%;
+  display: flex;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  cursor: zoom-in;
+}
+.photo__track:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.photo__track,
+.photo__slide {
+  scrollbar-width: none;
+}
+.photo__track::-webkit-scrollbar,
+.photo__slide::-webkit-scrollbar {
+  display: none;
+}
+.photo__slide img {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: auto;
+  object-fit: contain;
+}
+/* An enlarged photo scrolls inside its slide, and the slides stay put. */
+.photo__track--enlarged {
+  overflow: hidden;
+}
+.photo__track--enlarged .photo__slide {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  cursor: grab;
+}
+.photo__step {
+  position: absolute;
+  inset-block: 0;
+  margin-block: auto;
+}
+.photo__step--previous {
+  inset-inline-start: 0.75rem;
+}
+.photo__step--next {
+  inset-inline-end: 0.75rem;
+}
+.photo .viewer__undo {
+  position: absolute;
+  inset: auto 0 0.75rem;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.35rem 0.4rem 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(50, 50, 50, 0.92);
+}
+.photo .viewer__undo .btn {
+  border-radius: 999px;
+}
+.photo__actions .btn {
+  min-height: 48px;
+  line-height: 1.2;
+}
+.photo__actions .btn:not(.btn--primary) {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(30, 30, 30, 0.6);
+  color: #fff;
+}
+@media (max-width: 600px) {
+  .photo__actions {
+    flex-wrap: wrap;
+  }
+  .photo__actions .btn {
+    flex: 1 1 0;
+    padding-inline: 0.4rem;
+  }
+}
+/* Upright, the room is below the photo. On touch screens a swipe often starts at
+   the side, where the buttons would be in the way. */
+@media (orientation: portrait), (pointer: coarse) {
+  .photo__step {
+    inset-block: auto 0.75rem;
+  }
+}
+/* A phone held sideways has no height to spare: put the buttons beside it. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .photo[open] {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  }
+  .photo__stage {
+    grid-area: 1 / 1 / 3 / 2;
+    margin-inline-start: env(safe-area-inset-left);
+  }
+  .photo__bar,
+  .photo__actions {
+    width: calc(10.5rem + env(safe-area-inset-right));
+    padding-inline: 0.75rem calc(0.75rem + env(safe-area-inset-right));
+  }
+  .photo__bar {
+    flex-wrap: wrap;
+  }
+  .photo__info {
+    flex-basis: 100%;
+  }
+  .photo__actions {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+  .photo__actions .btn {
+    padding-inline: 0.4rem;
+  }
 }
 
 /* /light: a screen used as a lamp. */

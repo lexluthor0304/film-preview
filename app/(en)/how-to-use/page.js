@@ -12,7 +12,7 @@ import { siteConfig } from "@/lib/site-config";
 export const metadata = buildMetadata({
   title: "How to Use the Negative Viewer (Step-by-Step Guide)",
   description:
-    "Step-by-step guide to converting film negatives to positives in your browser. Lighting setup, framing, focus tips, and how to save the result as a PNG.",
+    "Step-by-step guide to converting film negatives to positives in your browser. Lighting setup, framing, focus tips, and how to save the result as a JPEG.",
   path: "/how-to-use",
   type: "article",
 });
@@ -40,7 +40,7 @@ const steps = [
   },
   {
     name: "Capture and save the frames you want",
-    text: "Press Capture to add the current frame to the Captured frames gallery under the viewer, then save it as a PNG or share it. Freeze frame holds the picture still while you adjust it. For a whole roll, slide the strip across without moving the camera, capture each frame, then press Save all.",
+    text: "Press Capture to add the current frame to the Captured frames gallery under the viewer, then save it as a JPEG or share it. Tap a photo to view it large and check that it is sharp. Freeze frame holds the picture still while you adjust it. For a whole roll, slide the strip across without moving the camera, capture each frame, then press Save all.",
   },
 ];
 
@@ -119,9 +119,10 @@ export default function HowToUsePage() {
             </li>
             <li>
               <strong>Fine-tune keepers afterwards.</strong> The live correction is
-              made for viewing. Adjust a saved PNG in any photo editor; for
-              archive-quality files, photograph the negative at full resolution and
-              convert it with Negative Converter.
+              made for viewing. Saved photos can be adjusted in any photo editor;
+              for lossless files, set Photo format to PNG in Adjust before you
+              capture. For archive-quality files, photograph the negative at full
+              resolution and convert it with Negative Converter.
             </li>
           </ul>
 

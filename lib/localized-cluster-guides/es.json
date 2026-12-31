@@ -130,7 +130,7 @@
           "title": "Empieza por la vista en vivo",
           "paragraphs": [
             "Abre Negative Viewer en Safari o Chrome desde el iPhone con el que vas a apuntar a la película. Usa otro móvil, una tablet o un portátil como luz blanca de fondo. En cuanto se inicia la cámara, la página muestra el positivo en directo y, con negativos en color, localiza un borde limpio de la película y elimina la dominante naranja.",
-            "Pulsa Capturar para conservar un fotograma y luego guárdalo como PNG o compártelo. La vista en vivo es también la forma más rápida de clasificar un rollo antes de decidir qué fotogramas merecen una captura a más resolución."
+            "Pulsa Capturar para conservar un fotograma y luego guárdalo como JPEG o compártelo. La vista en vivo es también la forma más rápida de clasificar un rollo antes de decidir qué fotogramas merecen una captura a más resolución."
           ]
         },
         {
@@ -168,7 +168,7 @@
               [
                 "Conservar un positivo",
                 "No, las fotos siguen en negativo",
-                "Capturar y luego guardar como PNG o compartir"
+                "Capturar y luego guardar como JPEG o compartir"
               ],
               [
                 "Brillo y contraste",
@@ -235,7 +235,7 @@
         },
         {
           "q": "¿Se sube la imagen de la cámara?",
-          "a": "Negative Viewer procesa la imagen en directo localmente, en el navegador. El sitio no necesita ningún servidor de subida para la vista previa de la cámara ni para las capturas en PNG."
+          "a": "Negative Viewer procesa la imagen en directo localmente, en el navegador. El sitio no necesita ningún servidor de subida para la vista previa de la cámara ni para las capturas en JPEG."
         }
       ],
       "cardText": "Positivo en directo en Safari, sin instalar nada, y por qué la inversión clásica de iOS no basta.",
@@ -277,7 +277,7 @@
           "paragraphs": [
             "Abre Negative Viewer en Chrome, Samsung Internet, Edge o Firefox desde el móvil con el que vas a apuntar a la película, y usa como luz de fondo otro móvil, una tablet o un portátil con la pantalla en blanco. Pulsa Iniciar cámara y permite el acceso; la página pide la cámara trasera.",
             "Con negativos en color, deja un poco de borde limpio de la película dentro del encuadre: el visor encuentra la base naranja y elimina la dominante automáticamente. Para negativos en blanco y negro o diapositivas, abre Ajustes en el visor y, en Película, elige Negativo B/N o Positivo (diapositiva).",
-            "Pulsa Capturar para conservar un fotograma y luego guárdalo como PNG o compártelo. Si el navegador lo admite, como ocurre con Chrome en Android, Capturar toma una foto a resolución completa con la cámara en lugar del fotograma de video."
+            "Pulsa Capturar para conservar un fotograma y luego guárdalo como JPEG o compártelo. Si el navegador lo admite, como ocurre con Chrome en Android, Capturar toma una foto a resolución completa con la cámara en lugar del fotograma de video."
           ]
         },
         {
@@ -315,7 +315,7 @@
               [
                 "Conservar un positivo",
                 "No, las fotos siguen en negativo",
-                "Capturar y luego guardar como PNG o compartir"
+                "Capturar y luego guardar como JPEG o compartir"
               ],
               [
                 "Brillo y contraste",
