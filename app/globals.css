@@ -748,15 +748,16 @@ main {
 .viewer__slider label {
   flex: 1;
   display: flex;
+  flex-wrap: wrap; /* where space is short, a long name goes above its slider */
   align-items: center;
-  gap: 0.6rem;
+  column-gap: 0.6rem;
   min-width: 0;
 }
 .viewer__slider label span {
   min-width: 4.2em; /* lines up the sliders */
 }
 .viewer__slider input[type="range"] {
-  flex: 1;
+  flex: 1 1 5.5rem;
   min-width: 0;
   accent-color: var(--accent);
   min-height: 44px;
@@ -1656,6 +1657,7 @@ body:has(.viewer--active) .contest-promo { display: none; }
   .viewer--fullscreen.viewer--adjusting { --side: calc(min(21rem, 45vw) + env(safe-area-inset-right)); }
   .viewer--fullscreen.viewer--adjusting .viewer__hud {
     display: flex;
+    align-items: stretch;
     top: 0;
     left: auto;
     width: var(--side);
@@ -1663,8 +1665,8 @@ body:has(.viewer--active) .contest-promo { display: none; }
     padding-right: calc(0.75rem + env(safe-area-inset-right));
   }
   .viewer--fullscreen.viewer--adjusting .viewer__panel { flex: 1; min-height: 0; max-height: none; overflow-y: auto; align-content: start; }
-  .viewer--fullscreen.viewer--adjusting .viewer__controls { display: flex; flex-wrap: nowrap; }
-  .viewer--fullscreen.viewer--adjusting .viewer__controls .btn { flex: 1; }
+  .viewer--fullscreen.viewer--adjusting .viewer__controls { display: flex; }
+  .viewer--fullscreen.viewer--adjusting .viewer__controls .btn { flex: 1; padding-inline: 0.5rem; }
   .viewer--fullscreen.viewer--adjusting .viewer__viewport { transform: translateX(calc(var(--side) / -2)); }
   .viewer--fullscreen.viewer--adjusting .viewer__auto-hint { transform: none; }
   .viewer--fullscreen.viewer--adjusting .viewer__status { left: calc((100% - var(--side)) / 2); }
