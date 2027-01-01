@@ -4,6 +4,7 @@ import AppShell, { viewport } from "@/components/AppShell";
 import {
   getDictionary,
   isTranslatedLocale,
+  localizedPath,
   translatedLocales,
 } from "@/lib/i18n";
 import { buildMetadata } from "@/lib/seo";
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }) {
       icon: "/favicon.ico",
       apple: "/logo192.png",
     },
-    manifest: "/manifest.webmanifest",
+    manifest: localizedPath("/manifest.webmanifest", locale),
   };
 }
 
