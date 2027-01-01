@@ -16,6 +16,7 @@ export default function sitemap() {
   const routeMeta = {
     "/": { changeFrequency: "weekly", priority: 1.0 },
     "/how-to-use": { changeFrequency: "monthly", priority: 0.9 },
+    "/light": { changeFrequency: "monthly", priority: 0.9 },
     "/faq": { changeFrequency: "monthly", priority: 0.8 },
     "/guides/film-negatives": { changeFrequency: "monthly", priority: 0.8 },
     "/guides/digitize-35mm": { changeFrequency: "monthly", priority: 0.8 },

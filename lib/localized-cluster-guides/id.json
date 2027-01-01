@@ -130,7 +130,7 @@
           "title": "Mulai dari pratinjau langsung",
           "paragraphs": [
             "Buka Negative Viewer di Safari atau Chrome pada iPhone yang akan Anda arahkan ke film. Gunakan ponsel, tablet, atau laptop lain sebagai cahaya latar putih. Begitu kamera menyala, halaman menampilkan positif secara real-time dan, untuk negatif warna, mencari tepi film yang bersih lalu menghilangkan semburat oranye.",
-            "Tekan Ambil gambar untuk mengabadikan satu bingkai, lalu simpan sebagai PNG atau bagikan. Pratinjau langsung juga cara tercepat untuk menyortir satu rol sebelum memutuskan bingkai mana yang layak diambil dengan resolusi lebih tinggi."
+            "Tekan Ambil gambar untuk mengabadikan satu bingkai, lalu simpan sebagai JPEG atau bagikan. Pratinjau langsung juga cara tercepat untuk menyortir satu rol sebelum memutuskan bingkai mana yang layak diambil dengan resolusi lebih tinggi."
           ]
         },
         {
@@ -168,7 +168,7 @@
               [
                 "Menyimpan positif",
                 "Tidak, foto tetap negatif",
-                "Ambil gambar, lalu simpan sebagai PNG atau bagikan"
+                "Ambil gambar, lalu simpan sebagai JPEG atau bagikan"
               ],
               [
                 "Kecerahan dan kontras",
@@ -235,7 +235,7 @@
         },
         {
           "q": "Apakah aliran kamera diunggah?",
-          "a": "Negative Viewer memproses gambar kamera secara lokal di browser. Situs ini tidak memerlukan endpoint unggahan, baik untuk pratinjau kamera maupun untuk mengambil gambar PNG."
+          "a": "Negative Viewer memproses gambar kamera secara lokal di browser. Situs ini tidak memerlukan endpoint unggahan, baik untuk pratinjau kamera maupun untuk mengambil gambar JPEG."
         }
       ],
       "cardText": "Cara melihat negatif sebagai positif di Safari, dan mengapa Pembalikan Klasik iOS membuat negatif warna biru.",
@@ -277,7 +277,7 @@
           "paragraphs": [
             "Buka Negative Viewer di Chrome, Samsung Internet, Edge, atau Firefox pada ponsel yang akan Anda arahkan ke film, lalu gunakan ponsel, tablet, atau laptop lain yang menampilkan layar putih polos sebagai cahaya latar. Tekan Mulai kamera dan izinkan akses; halaman akan meminta kamera belakang.",
             "Untuk negatif warna, biarkan sedikit tepi film yang bersih ikut masuk ke bingkai: penampil menemukan dasar oranye dan menghilangkan semburatnya secara otomatis. Untuk negatif hitam putih atau slide, buka Penyesuaian dan atur Film ke Negatif hitam putih atau Positif (slide).",
-            "Tekan Ambil gambar untuk mengabadikan satu bingkai, lalu simpan sebagai PNG atau bagikan. Jika browser mendukung, seperti Chrome di Android, Ambil gambar memakai foto diam beresolusi penuh dari kamera, bukan bingkai video."
+            "Tekan Ambil gambar untuk mengabadikan satu bingkai, lalu simpan sebagai JPEG atau bagikan. Jika browser mendukung, seperti Chrome di Android, Ambil gambar memakai foto diam beresolusi penuh dari kamera, bukan bingkai video."
           ]
         },
         {
@@ -315,7 +315,7 @@
               [
                 "Menyimpan positif",
                 "Tidak, foto tetap negatif",
-                "Ambil gambar, lalu simpan sebagai PNG atau bagikan"
+                "Ambil gambar, lalu simpan sebagai JPEG atau bagikan"
               ],
               [
                 "Kecerahan dan kontras",

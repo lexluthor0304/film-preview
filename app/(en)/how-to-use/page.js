@@ -1,6 +1,9 @@
 import Link from "next/link";
 import NegativeViewer from "@/components/NegativeViewer";
 import JsonLd from "@/components/JsonLd";
+import LightPageLink from "@/components/LightPageLink";
+import { getDictionary } from "@/lib/i18n";
+import { getLightContent } from "@/lib/light-content";
 import { buildHowToSchema } from "@/lib/schema";
 import { getPageDates } from "@/lib/page-dates";
 import { buildMetadata } from "@/lib/seo";
@@ -9,7 +12,7 @@ import { siteConfig } from "@/lib/site-config";
 export const metadata = buildMetadata({
   title: "How to Use the Negative Viewer (Step-by-Step Guide)",
   description:
-    "Step-by-step guide to converting film negatives to positives in your browser. Lighting setup, framing, focus tips, and how to save the result as a PNG.",
+    "Step-by-step guide to converting film negatives to positives in your browser. Lighting setup, framing, focus tips, and how to save the result as a JPEG.",
   path: "/how-to-use",
   type: "article",
 });
@@ -29,7 +32,7 @@ const steps = [
   },
   {
     name: "Frame and focus on the negative",
-    text: "Move the camera close enough that one negative frame roughly fills the viewport. On phones, tap the screen to lock focus on the negative — autofocus will sometimes hunt for the backlight instead. Brace your elbows or use a small tripod for sharper results.",
+    text: "Move the camera closer until one negative frame fills the view. If the picture turns blurry first, the camera is too close to focus: move back until it is sharp, then zoom in with two fingers. Many phones need at least 10 cm (4 in). Brace your elbows or use a small tripod for sharper results.",
   },
   {
     name: "Let the viewer remove the orange cast",
@@ -37,9 +40,15 @@ const steps = [
   },
   {
     name: "Capture and save the frames you want",
-    text: "Press Capture to add the current frame to the Captured frames gallery under the viewer, then save it as a PNG or share it. Freeze frame holds the picture still while you adjust it. For a whole roll, slide the strip across without moving the camera, capture each frame, then press Save all.",
+    text: "Press Capture to add the current frame to the Captured frames gallery under the viewer, then save it as a JPEG or share it. Tap a photo to view it large and check that it is sharp. Freeze frame holds the picture still while you adjust it.",
+  },
+  {
+    name: "Capture a whole roll automatically",
+    text: "Turn on Auto capture and slide the film from frame to frame. Line one up in the frame guide and hold still for about a second: it is captured by itself, and a flash on the screen tells you to move on. The photos are numbered in order. At the end, press Contact sheet to see the whole roll on one picture, or Save all. The guide is set for 35mm; for other formats, change Frame guide in Adjust first.",
   },
 ];
+
+const [pixelGrid] = getLightContent("en").faqs;
 
 export default function HowToUsePage() {
   return (
@@ -48,7 +57,7 @@ export default function HowToUsePage() {
         data={buildHowToSchema({
           title: "How to use Negative Viewer to convert film negatives to positive images",
           description:
-            "A six-step guide for using a browser-based negative viewer to preview and digitize film negatives in real time.",
+            "A step-by-step guide for using a browser-based negative viewer to preview and digitize film negatives in real time.",
           steps,
           tools: [
             "A device with a camera and a modern browser",
@@ -83,6 +92,11 @@ export default function HowToUsePage() {
               <li key={s.name} id={`step-${i + 1}`}>
                 <h3>{s.name}</h3>
                 <p>{s.text}</p>
+                {i === 0 && (
+                  <p>
+                    <LightPageLink>{getDictionary().viewer.lightLink}</LightPageLink>
+                  </p>
+                )}
               </li>
             ))}
           </ol>
@@ -109,9 +123,10 @@ export default function HowToUsePage() {
             </li>
             <li>
               <strong>Fine-tune keepers afterwards.</strong> The live correction is
-              made for viewing. Adjust a saved PNG in any photo editor; for
-              archive-quality files, photograph the negative at full resolution and
-              convert it with Negative Converter.
+              made for viewing. Saved photos can be adjusted in any photo editor;
+              for lossless files, set Photo format to PNG in Adjust before you
+              capture. For archive-quality files, photograph the negative at full
+              resolution and convert it with Negative Converter.
             </li>
           </ul>
 
@@ -167,6 +182,13 @@ export default function HowToUsePage() {
             lock icon in the address bar and re-allow the camera. In Safari iOS, go
             to Settings → Safari → Camera and confirm "Ask" or "Allow."
           </p>
+          <h3>The image is blurry</h3>
+          <p>
+            The camera is probably too close. Move it back until the picture is
+            sharp, then zoom in with two fingers or with <em>Zoom</em> in Adjust.
+            The camera focuses by itself; tapping the picture does not change the
+            focus.
+          </p>
           <h3>The image is dark</h3>
           <p>
             Increase backlight brightness. A phone screen at 50% brightness is rarely
@@ -182,6 +204,8 @@ export default function HowToUsePage() {
             <Link href="/guides/film-negatives">guide on film negatives</Link>{" "}
             explains why color negatives are orange in the first place.
           </p>
+          <h3>{pixelGrid.q}</h3>
+          <p>{pixelGrid.a}</p>
         </div>
 
         <h2>Try it now</h2>

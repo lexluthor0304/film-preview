@@ -142,7 +142,7 @@ export default function DigitizeGuide() {
             even backlight (a second phone showing a white image works perfectly),
             grant camera permission, and the page inverts your camera feed live,
             removing the orange cast of color negatives automatically from a clear
-            film edge. Press Capture to keep a frame, then save it as a PNG or share
+            film edge. Press Capture to keep a frame, then save it as a JPEG or share
             it.
           </p>
           <p>

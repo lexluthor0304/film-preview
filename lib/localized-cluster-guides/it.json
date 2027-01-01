@@ -130,7 +130,7 @@
           "title": "Parti dall'anteprima live",
           "paragraphs": [
             "Apri Negative Viewer in Safari o Chrome sull'iPhone che punterai verso la pellicola. Come retroilluminazione bianca usa un altro telefono, un tablet o un laptop. Appena parte la fotocamera, la pagina mostra il positivo dal vivo e, con i negativi a colori, trova un bordo pulito della pellicola e rimuove la dominante arancione.",
-            "Premi Cattura per tenere un fotogramma, poi salvalo come PNG o condividilo. L'anteprima live è anche il modo più rapido per passare in rassegna un rullo e decidere quali fotogrammi meritano una cattura a risoluzione più alta."
+            "Premi Cattura per tenere un fotogramma, poi salvalo come JPEG o condividilo. L'anteprima live è anche il modo più rapido per passare in rassegna un rullo e decidere quali fotogrammi meritano una cattura a risoluzione più alta."
           ]
         },
         {
@@ -168,7 +168,7 @@
               [
                 "Salvare il positivo",
                 "No, le foto restano negative",
-                "Cattura, poi salva come PNG o condividi"
+                "Cattura, poi salva come JPEG o condividi"
               ],
               [
                 "Luminosità e contrasto",
@@ -235,7 +235,7 @@
         },
         {
           "q": "Il video della fotocamera viene caricato online?",
-          "a": "Negative Viewer elabora il fotogramma live localmente nel browser. Il sito non ha bisogno di un endpoint di upload né per l'anteprima della fotocamera né per la cattura in PNG."
+          "a": "Negative Viewer elabora il fotogramma live localmente nel browser. Il sito non ha bisogno di un endpoint di upload né per l'anteprima della fotocamera né per la cattura in JPEG."
         }
       ],
       "cardText": "Anteprima live in Safari o Inversione classica di iOS: come vedere i negativi in positivo su iPhone.",
@@ -277,7 +277,7 @@
           "paragraphs": [
             "Apri Negative Viewer in Chrome, Samsung Internet, Edge o Firefox sul telefono che punterai verso la pellicola e usa come retroilluminazione un altro telefono, un tablet o un laptop con lo schermo tutto bianco. Premi Avvia fotocamera e consenti l'accesso: la pagina chiede la fotocamera posteriore.",
             "Con i negativi a colori, tieni nell'inquadratura un po' di bordo pulito della pellicola: il visualizzatore trova la base arancione e rimuove la dominante in automatico. Per negativi in bianco e nero o diapositive, apri Regolazioni e imposta Pellicola su Negativo B/N o Positivo (diapositiva).",
-            "Premi Cattura per tenere un fotogramma, poi salvalo come PNG o condividilo. Dove il browser lo supporta, come fa Chrome su Android, Cattura scatta una foto a piena risoluzione dalla fotocamera invece di prendere il fotogramma del video."
+            "Premi Cattura per tenere un fotogramma, poi salvalo come JPEG o condividilo. Dove il browser lo supporta, come fa Chrome su Android, Cattura scatta una foto a piena risoluzione dalla fotocamera invece di prendere il fotogramma del video."
           ]
         },
         {
@@ -315,7 +315,7 @@
               [
                 "Salvare il positivo",
                 "No, le foto restano negative",
-                "Cattura, poi salva come PNG o condividi"
+                "Cattura, poi salva come JPEG o condividi"
               ],
               [
                 "Luminosità e contrasto",

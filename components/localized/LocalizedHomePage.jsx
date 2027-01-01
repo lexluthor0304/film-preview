@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import ContestPromo from "@/components/ContestPromo";
 import JsonLd from "@/components/JsonLd";
+import LightPageLink from "@/components/LightPageLink";
 import NegativeConverterCta from "@/components/NegativeConverterCta";
 import NegativeViewer from "@/components/NegativeViewer";
 import { clusterGuidePaths } from "@/lib/cluster-guides";
@@ -36,7 +37,7 @@ export default function LocalizedHomePage({ locale, content }) {
       <section className="hero container">
         <p className="hero__eyebrow">{content.eyebrow}</p>
         <h1>{content.title}</h1>
-        <NegativeViewer labels={dictionary.viewer} />
+        <NegativeViewer labels={dictionary.viewer} locale={locale} />
         <p className="hero__lede">{content.lede}</p>
         <p className="hero__after-lede">
           {content.afterLede.before}
@@ -90,10 +91,15 @@ export default function LocalizedHomePage({ locale, content }) {
         <div className="container">
           <h2>{content.stepsTitle}</h2>
           <ol className="steps prose" style={{ maxWidth: "72ch" }}>
-            {content.steps.map((step) => (
+            {content.steps.map((step, index) => (
               <li key={step.title}>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
+                {index === 0 && (
+                  <p>
+                    <LightPageLink locale={locale}>{dictionary.viewer.lightLink}</LightPageLink>
+                  </p>
+                )}
               </li>
             ))}
           </ol>

@@ -8,17 +8,19 @@ Live site: https://negativeviewer.tokugai.com
 
 - Converts 35mm, 120, 4x5, APS, 110, and other backlit negatives into a live positive preview.
 - Runs in modern mobile and desktop browsers with camera access.
-- Saves the current preview frame as a PNG.
+- Captures frames into a gallery that survives a reload, shows them at full size to check sharpness, and saves them as JPEG or lossless PNG.
+- Captures a whole roll by itself: each frame is taken once it has been held still, numbered, and put on a contact sheet.
 - Provides multilingual guide pages for viewing, digitizing, and comparing film workflows.
 - Publishes SEO and AI-readable surfaces including `robots.txt`, `sitemap.xml`, JSON-LD, and `llms.txt`.
 
 ## Privacy
 
-The camera stream stays on the user's device. Processing is done with Web APIs in the browser, and the app does not expose an upload endpoint for video or photo data.
+The camera stream stays on the user's device. Processing is done with Web APIs in the browser, and the app does not expose an upload endpoint for video or photo data. Captured frames are kept in the browser's own storage (IndexedDB) for up to 7 days, or until the user deletes them.
 
 ## Content
 
 - `/` - live negative viewer and summary FAQ
+- `/light` - turns a spare screen into a backlight: full-screen white that stays on
 - `/how-to-use` - setup, lighting, focus, browser compatibility, and saving
 - `/faq` - privacy, supported formats, color cast, browser, and workflow answers
 - `/guides/film-negatives` - film negative basics, formats, storage, and viewing
@@ -26,7 +28,7 @@ The camera stream stays on the user's device. Processing is done with Web APIs i
 - `/guides/film-vs-digital` - practical comparison of film and digital photography
 - `/llms.txt` - compact context file for AI assistants and answer engines
 
-Localized versions are available under `/ru`, `/es`, `/fr`, `/it`, and `/el`.
+Localized versions are available under each locale prefix in `lib/i18n.js`, such as `/zh` or `/ja`.
 
 ## Development
 
@@ -61,10 +63,15 @@ MIT
 
 ## 片基の自動校正
 
-カメラ開始時に画面の安定を確認し、均一で未飽和の片基候補を自動検出します。
-白い光源や齒孔を除外し、連続した領域と3フレームの色の一致を確認してから補正を固定します。
-片縁を少し入れて撮影してください。均一な橙色の被写体と片基を完全に識別できるわけではありません。
-同じフィルム・光源では補正を保持し、変更時は調整パネルの再検出ボタンで校正し直します。
+カメラが動いている間、裏側で片基を探し続けます。探している間も撮影・静止・調整は使えます。
+均一で未飽和の候補のうち、裸の光源に接しているものを片基とみなし、3フレームの色の一致を確認して採用します。
+光源が見えない場合は、2秒ほど変わらないことを確かめてから採用します。露出とホワイトバランスは、片基が見つかってから固定します。
+採用後も確認を続けます。机や壁の色を誤って採用していた場合や、固定した露出が画面に合わなくなった場合は、固定を解除して探し直します。
+片縁を少し入れて撮影してください。白黒フィルムらしい画面では、白黒モードへの切り替えを案内します。
+判定は `lib/base-tracker.js`、カメラの操作は `lib/camera-calibration.js` にあります。
+
+均一な橙色の被写体と片基を完全に識別できるわけではありません。
+白黒フィルムでは、光源が飽和していないと光源そのものを片基とみなし、暗部がやや明るく出ることがあります。
 
 手動校正では元の負片を静止表示し、片縁をタップまたはドラッグして拡大確認できます。
 過曝・ほぼ全黒の領域は確認できません。粒子や模様は警告を表示し、手動で片基と確認できる場合は適用できます。
@@ -75,5 +82,5 @@ MIT
 npm run test
 ```
 
-回帰テストは光源混入、過曝、片縁、模様、複数フレームの一致、カメラ制約の無視、キャンセルを検証します。
+回帰テストは光源混入、過曝、片縁、模様、複数フレームの一致、カメラ制約の無視、キャンセルに加え、誤採用からの復帰と露出の固定・解除を検証します。
 実際の色再現・長時間の安定性は、実機と実フィルムを同じ光源で比較して確認してください。

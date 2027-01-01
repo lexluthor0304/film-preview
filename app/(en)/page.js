@@ -3,6 +3,7 @@ import Image from "next/image";
 import NegativeViewer from "@/components/NegativeViewer";
 import ContestPromo from "@/components/ContestPromo";
 import JsonLd from "@/components/JsonLd";
+import LightPageLink from "@/components/LightPageLink";
 import NegativeConverterCta from "@/components/NegativeConverterCta";
 import { getDictionary } from "@/lib/i18n";
 import {
@@ -55,7 +56,8 @@ const featureList = [
   "Color negative, B&W negative, and slide modes",
   "Works on phone, tablet, and laptop browsers",
   "Privacy-first: video never leaves your device",
-  "Capture frames, then save them as PNGs or share them",
+  "Capture frames, check them at full size, then save or share them",
+  "Auto capture for whole rolls, with numbered photos and a contact sheet",
   "Works with 35mm, 120, 4×5, and APS negatives",
   "Connects to Negative Converter for saved files and orange-mask correction",
 ];
@@ -160,8 +162,9 @@ export default function HomePage() {
               <h3>Capture, save, share</h3>
               <p>
                 Press <em>Capture</em> to collect frames in a gallery, then save them
-                as PNGs or share them. Where the browser allows it, captures use the
-                camera's full resolution.
+                as JPEGs or share them. Where the browser allows it, captures use the
+                camera's full resolution. <em>Auto capture</em> shoots a whole roll
+                while you slide the film.
               </p>
             </div>
             <div className="feature-card">
@@ -187,6 +190,9 @@ export default function HomePage() {
                 screen at full brightness. A daylight window or a tracing-paper
                 lightbox also works. Even illumination is the key.
               </p>
+              <p>
+                <LightPageLink>{getDictionary().viewer.lightLink}</LightPageLink>
+              </p>
             </li>
             <li>
               <h3>Hold the negative against the light</h3>
@@ -199,9 +205,9 @@ export default function HomePage() {
             <li>
               <h3>Press Start camera and aim</h3>
               <p>
-                Allow camera access when prompted. Move closer or farther until a
-                single frame fills the viewport. Press <em>Capture</em> to keep a
-                frame, then save it as a PNG.
+                Allow camera access when prompted. Find the distance where the picture
+                is sharp, then zoom in until a single frame fills the viewport. Press{" "}
+                <em>Capture</em> to keep a frame, then save it as a JPEG.
               </p>
             </li>
           </ol>

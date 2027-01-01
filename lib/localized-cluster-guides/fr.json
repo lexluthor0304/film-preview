@@ -130,7 +130,7 @@
           "title": "Commencez par l'aperçu en direct",
           "paragraphs": [
             "Ouvrez Negative Viewer dans Safari ou Chrome sur l'iPhone que vous allez pointer vers le film. Prenez un autre téléphone, une tablette ou un ordinateur portable comme rétroéclairage blanc. Une fois la caméra lancée, la page affiche le positif en direct et, pour les négatifs couleur, repère un bord de film sans image et supprime la dominante orange.",
-            "Appuyez sur Capturer pour garder une image, puis enregistrez-la en PNG ou partagez-la. L'aperçu en direct est aussi le moyen le plus rapide de trier un rouleau avant de décider quelles vues méritent une capture en plus haute résolution."
+            "Appuyez sur Capturer pour garder une image, puis enregistrez-la en JPEG ou partagez-la. L'aperçu en direct est aussi le moyen le plus rapide de trier un rouleau avant de décider quelles vues méritent une capture en plus haute résolution."
           ]
         },
         {
@@ -168,7 +168,7 @@
               [
                 "Conserver un positif",
                 "Non, les photos restent négatives",
-                "Capturer, puis enregistrer en PNG ou partager"
+                "Capturer, puis enregistrer en JPEG ou partager"
               ],
               [
                 "Luminosité et contraste",
@@ -235,7 +235,7 @@
         },
         {
           "q": "Le flux de la caméra est-il envoyé en ligne ?",
-          "a": "Negative Viewer traite l'image en direct localement, dans le navigateur. Le site n'a besoin d'aucun envoi vers un serveur pour l'aperçu de la caméra ni pour la capture en PNG."
+          "a": "Negative Viewer traite l'image en direct localement, dans le navigateur. Le site n'a besoin d'aucun envoi vers un serveur pour l'aperçu de la caméra ni pour la capture en JPEG."
         }
       ],
       "cardText": "L'aperçu en direct dans Safari, et ce que permet ou non l'Inversion classique d'iOS.",
@@ -277,7 +277,7 @@
           "paragraphs": [
             "Ouvrez Negative Viewer dans Chrome, Samsung Internet, Edge ou Firefox sur le téléphone que vous allez pointer vers le film, et servez-vous comme rétroéclairage d'un autre téléphone, d'une tablette ou d'un ordinateur portable affichant un écran entièrement blanc. Appuyez sur Démarrer la caméra et autorisez l'accès ; la page demande la caméra arrière.",
             "Pour les négatifs couleur, gardez un peu de bord de film sans image dans le cadre : la visionneuse repère le support orange et supprime automatiquement la dominante. Pour les négatifs noir et blanc ou les diapositives, ouvrez Réglages et choisissez Négatif N&B ou Positif (diapositive) sous Film.",
-            "Appuyez sur Capturer pour garder une image, puis enregistrez-la en PNG ou partagez-la. Si le navigateur le permet, comme Chrome sur Android, Capturer prend une photo en pleine résolution avec la caméra plutôt que l'image de la vidéo."
+            "Appuyez sur Capturer pour garder une image, puis enregistrez-la en JPEG ou partagez-la. Si le navigateur le permet, comme Chrome sur Android, Capturer prend une photo en pleine résolution avec la caméra plutôt que l'image de la vidéo."
           ]
         },
         {
@@ -315,7 +315,7 @@
               [
                 "Conserver un positif",
                 "Non, les photos restent négatives",
-                "Capturer, puis enregistrer en PNG ou partager"
+                "Capturer, puis enregistrer en JPEG ou partager"
               ],
               [
                 "Luminosité et contraste",

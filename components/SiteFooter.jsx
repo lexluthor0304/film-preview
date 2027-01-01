@@ -1,4 +1,5 @@
 import Link from "next/link";
+import LightPageLink from "@/components/LightPageLink";
 import { defaultLocale, getDictionary, localizedPath } from "@/lib/i18n";
 import { siteConfig } from "@/lib/site-config";
 
@@ -19,6 +20,7 @@ export default function SiteFooter({ locale = defaultLocale }) {
           <h2>{footer.tool}</h2>
           <ul>
             <li><Link href={localizedPath("/", locale)}>{footer.openViewer}</Link></li>
+            <li><LightPageLink locale={locale}>{footer.light}</LightPageLink></li>
             <li><Link href={localizedPath("/how-to-use", locale)}>{footer.howToUse}</Link></li>
             <li><Link href={localizedPath("/faq", locale)}>{footer.faq}</Link></li>
           </ul>

@@ -497,8 +497,9 @@ main {
   max-height: 65%;
   overflow-y: auto;
 }
+/* Every screen size sets its own display, and none of them may bring this back. */
 .viewer__hud--hidden {
-  display: none;
+  display: none !important;
 }
 /* Compact chip-style controls in fullscreen so the video stays visible. */
 .viewer--fullscreen .viewer__controls {
@@ -553,11 +554,10 @@ main {
   padding: 0.35rem 0.75rem;
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
-  border-radius: 999px;
+  border-radius: 1.1rem;
   font-size: 0.8rem;
 }
-.viewer--fullscreen .viewer__notice,
-.viewer--fullscreen .viewer__error {
+.viewer--fullscreen .viewer__notice {
   position: absolute;
   top: calc(3.5rem + env(safe-area-inset-top));
   left: 1rem;
@@ -582,16 +582,30 @@ main {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1rem;
   text-align: center;
   color: #cfcabf;
   padding: 1rem;
 }
 .viewer__placeholder p {
-  margin: 0.25rem 0;
+  margin: 0;
+  max-width: 34rem;
 }
 .viewer__placeholder-sub {
   font-size: 0.85rem;
   opacity: 0.75;
+}
+.viewer__problem {
+  color: #ffc9b8;
+}
+.viewer__placeholder a {
+  color: #f0e9d8;
+}
+/* The .btn rule comes later, so outrank it. */
+.viewer__placeholder .viewer__start-button {
+  min-height: 56px;
+  padding: 0.8rem 1.75rem;
+  font-size: 1.1rem;
 }
 .viewer__hud {
   display: flex;
@@ -627,8 +641,7 @@ main {
     line-height: 1.2;
   }
   .viewer__controls .btn:first-child,
-  .viewer__sample-button,
-  .viewer__fullscreen-button {
+  .viewer__sample-button {
     grid-column: 1 / -1;
   }
   .viewer__placeholder {
@@ -642,15 +655,13 @@ main {
   }
 }
 .viewer__converter-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   text-decoration: none;
 }
 .viewer--fullscreen .viewer__converter-link {
   display: none;
-}
-.viewer__error {
-  margin-top: 0.5rem;
-  color: #b91c1c;
-  font-size: 0.95rem;
 }
 .viewer__notice {
   margin: 0 0 0.85rem;
@@ -678,6 +689,13 @@ main {
   color: var(--ink-soft);
   font-size: 0.9rem;
 }
+.viewer__status p {
+  margin: 0;
+}
+.viewer__status .btn {
+  min-height: 44px;
+  margin-top: 0.45rem;
+}
 .viewer__panel {
   display: flex;
   flex-wrap: wrap;
@@ -688,11 +706,16 @@ main {
   border-radius: var(--radius);
   background: var(--bg-elev);
 }
+.viewer__panel .btn {
+  max-width: 100%;
+  white-space: normal;
+}
 .viewer--fullscreen .viewer__panel {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.2);
 }
 .viewer__field {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -700,6 +723,7 @@ main {
   font-size: 0.9rem;
 }
 .viewer__field select {
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg-elev);
@@ -712,32 +736,98 @@ main {
   color: #eee;
 }
 .viewer__slider {
-  flex: 1 1 100%;
+  flex: 1 1 18rem; /* side by side where there is room */
+  min-width: 0;
+  max-width: 30rem;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   color: var(--ink-soft);
   font-size: 0.9rem;
 }
-.viewer__slider input[type="range"] {
+.viewer__slider label {
   flex: 1;
-  max-width: 16rem;
+  display: flex;
+  flex-wrap: wrap; /* where space is short, a long name goes above its slider */
+  align-items: center;
+  column-gap: 0.6rem;
+  min-width: 0;
+}
+.viewer__slider label span {
+  min-width: 4.2em; /* lines up the sliders */
+}
+.viewer__slider input[type="range"] {
+  flex: 1 1 5.5rem;
+  min-width: 0;
   accent-color: var(--accent);
   min-height: 44px;
 }
-.viewer__slider output {
-  min-width: 3.2ch;
-  font-variant-numeric: tabular-nums;
+/* The value, before and after it has been changed. */
+.viewer__slider output,
+.viewer__slider button {
+  flex: none;
+  min-width: 4.4rem;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  font-family: inherit;
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
-.viewer--fullscreen .viewer__slider {
+.viewer__slider button {
+  min-height: 40px;
+  border-color: var(--line);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--ink);
+  cursor: pointer;
+}
+.viewer--fullscreen .viewer__slider,
+.viewer--fullscreen .viewer__slider button {
   color: #fff;
+}
+.viewer--fullscreen .viewer__slider button {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
 }
 .viewer__guide {
   position: absolute;
   border: 2px dashed rgba(255, 255, 255, 0.85);
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
   border-radius: 2px;
+  pointer-events: none;
+}
+/* Automatic capture: green means the picture is good, now wait or move on. */
+.viewer__guide--hold,
+.viewer__guide--next {
+  border: 2px solid #78edb3;
+}
+.viewer__guide--hold::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: #78edb3;
+  transform-origin: left;
+  animation: viewer-hold 0.65s linear both;
+}
+@keyframes viewer-hold {
+  from {
+    transform: scaleX(0);
+  }
+}
+.viewer__auto-hint {
+  position: absolute;
+  inset: calc(0.5rem + env(safe-area-inset-top)) 0 auto;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  margin: 0 auto;
+  padding: 0.45rem 1rem;
+  border-radius: 1.3rem;
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+  font-size: 0.95rem;
+  text-align: center;
   pointer-events: none;
 }
 .viewer__flash {
@@ -780,6 +870,31 @@ main {
   display: flex;
   gap: 0.35rem;
 }
+.viewer__gallery-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+.viewer__gallery-note--warning {
+  color: var(--accent);
+}
+.viewer__undo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+/* Space is tight over the picture: only the warning stays. */
+.viewer--fullscreen .viewer__gallery-note {
+  display: none;
+}
+.viewer--fullscreen .viewer__gallery-note--warning {
+  display: block;
+  color: #ffc9b8;
+}
+.viewer--fullscreen .viewer__undo {
+  color: #eee;
+}
 .viewer__gallery-strip {
   display: flex;
   gap: 0.5rem;
@@ -804,9 +919,33 @@ main {
   border-radius: 4px;
   background: #111;
 }
+.viewer__shot-open {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: zoom-in;
+}
+.viewer__shot-number {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-start: 4px;
+  min-width: 1.3rem;
+  padding: 0 0.25rem;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
 .viewer__shot-actions {
   display: flex;
   gap: 0.25rem;
+}
+/* Tapping a photo offers the same, with room for it. */
+.viewer--fullscreen .viewer__shot-actions {
+  display: none;
 }
 .btn--small {
   padding: 0.25rem 0.55rem;
@@ -948,6 +1087,329 @@ main {
 .cta-card a {
   color: #fff;
   font-weight: 700;
+}
+
+/* One captured photo on the whole screen. */
+body:has(.photo) {
+  overflow: hidden;
+}
+.photo {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #000;
+  color: #eee;
+}
+/* Photos are swiped sideways; keep the browser from zooming or reloading the
+   page. Every scroll container has to repeat this. */
+.photo,
+.photo__track,
+.photo__slide {
+  touch-action: pan-x;
+}
+.photo[open] {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+}
+.photo__bar,
+.photo__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem calc(0.75rem + env(safe-area-inset-right)) 0.5rem
+    calc(0.75rem + env(safe-area-inset-left));
+}
+.photo__bar {
+  padding-top: calc(0.5rem + env(safe-area-inset-top));
+}
+.photo__actions {
+  padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
+  justify-content: center;
+}
+.photo__info {
+  flex: 1;
+  margin: 0;
+  color: #bbb;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.photo__info strong {
+  display: block;
+  color: #fff;
+  font-size: 1rem;
+}
+.photo__button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: rgba(30, 30, 30, 0.6);
+  color: #fff;
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.photo__zoom,
+.photo__step {
+  font-size: 1.6rem;
+}
+.photo__button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.photo__stage {
+  position: relative;
+}
+.photo__track {
+  position: relative;
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  /* A tap or double-click must not tint the photo. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.photo__slide {
+  flex: 0 0 100%;
+  display: flex;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  cursor: zoom-in;
+}
+.photo__track:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.photo__track,
+.photo__slide {
+  scrollbar-width: none;
+}
+.photo__track::-webkit-scrollbar,
+.photo__slide::-webkit-scrollbar {
+  display: none;
+}
+.photo__slide img {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: auto;
+  object-fit: contain;
+}
+/* An enlarged photo scrolls inside its slide, and the slides stay put. */
+.photo__track--enlarged {
+  overflow: hidden;
+}
+.photo__track--enlarged .photo__slide {
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  cursor: grab;
+}
+.photo__step {
+  position: absolute;
+  inset-block: 0;
+  margin-block: auto;
+}
+.photo__step--previous {
+  inset-inline-start: 0.75rem;
+}
+.photo__step--next {
+  inset-inline-end: 0.75rem;
+}
+.photo .viewer__undo {
+  position: absolute;
+  inset: auto 0 0.75rem;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.35rem 0.4rem 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(50, 50, 50, 0.92);
+}
+.photo .viewer__undo .btn {
+  border-radius: 999px;
+}
+.photo__actions .btn {
+  min-height: 48px;
+  line-height: 1.2;
+}
+.photo__actions .btn:not(.btn--primary) {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(30, 30, 30, 0.6);
+  color: #fff;
+}
+@media (max-width: 600px) {
+  .photo__actions {
+    flex-wrap: wrap;
+  }
+  .photo__actions .btn {
+    flex: 1 1 0;
+    padding-inline: 0.4rem;
+  }
+}
+/* Upright, the room is below the photo. On touch screens a swipe often starts at
+   the side, where the buttons would be in the way. */
+@media (orientation: portrait), (pointer: coarse) {
+  .photo__step {
+    inset-block: auto 0.75rem;
+  }
+}
+/* A phone held sideways has no height to spare: put the buttons beside it. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .photo[open] {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  }
+  .photo__stage {
+    grid-area: 1 / 1 / 3 / 2;
+    margin-inline-start: env(safe-area-inset-left);
+  }
+  .photo__bar,
+  .photo__actions {
+    width: calc(10.5rem + env(safe-area-inset-right));
+    padding-inline: 0.75rem calc(0.75rem + env(safe-area-inset-right));
+  }
+  .photo__bar {
+    flex-wrap: wrap;
+  }
+  .photo__info {
+    flex-basis: 100%;
+  }
+  .photo__actions {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+  .photo__actions .btn {
+    padding-inline: 0.4rem;
+  }
+}
+
+/* /light: a screen used as a lamp. */
+.light-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 1.25rem;
+  margin: 1.25rem 0 1rem;
+}
+.light {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.75rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  text-align: center;
+}
+.light__drawing {
+  width: 100%;
+  max-width: 27rem;
+  height: auto;
+}
+.light__note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.light .light__start {
+  min-height: 56px;
+  padding: 0.8rem 1.75rem;
+  font-size: 1.1rem;
+}
+.light--on {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  border: 0;
+  border-radius: 0;
+  /* Forced dark modes would switch the lamp off. */
+  color-scheme: only light;
+  /* Fingers holding the film must not scroll, zoom or select anything. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.light__stop {
+  position: absolute;
+  inset-block-start: calc(0.5rem + env(safe-area-inset-top));
+  inset-inline-end: calc(0.5rem + env(safe-area-inset-right));
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 0;
+  background: none;
+  color: #767676;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.light__hint {
+  margin: 0;
+  max-width: 24rem;
+  color: #767676;
+  pointer-events: none;
+  animation: light-hint 6s ease-in forwards;
+}
+.light__hint--warning {
+  animation-duration: 12s;
+}
+@keyframes light-hint {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.light-setup__viewer {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  text-align: center;
+}
+.light-setup__viewer h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+}
+.light-setup__viewer p {
+  margin: 0.35rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.light-setup__other {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.qr-code {
+  display: block;
+  width: 11.5rem;
+  max-width: 100%;
+  margin: 0 auto;
+}
+@media (max-width: 860px) {
+  .light-setup {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Contest invite — a small corner card, not a modal: no backdrop, and the page
@@ -1156,29 +1618,70 @@ body:has(.viewer--active) .contest-promo { display: none; }
   /* モバイルでは告知を文書フロー内に置き、操作ボタンを覆わない。 */
   .contest-promo { position: relative; inset: auto; margin: 1rem 0.75rem; width: auto; }
   .contest-promo__close { width: 44px; height: 44px; }
-  .viewer--fullscreen .viewer__controls {
+  /* One grid for everything, so that the photos and the button for automatic
+     capture can share a row. */
+  .viewer--fullscreen .viewer__hud {
     display: grid;
     grid-template-columns: 1fr 1.15fr 1fr;
     align-items: center;
     gap: 0.5rem;
+    max-height: 55%;
   }
-  .viewer--fullscreen .viewer__controls .btn { min-height: 48px; width: 100%; grid-column: auto; }
-  .viewer--fullscreen .viewer__controls .viewer__sample-button { grid-column: 1; grid-row: 1; }
-  .viewer--fullscreen .viewer__controls .viewer__capture-button { grid-column: 2; grid-row: 1; min-height: 64px !important; border-radius: 999px; font-weight: 700; }
-  .viewer--fullscreen .viewer__controls .viewer__adjust-button { grid-column: 3; grid-row: 1; }
-  .viewer--fullscreen .viewer__stop-button { grid-row: 2; }
-  .viewer--fullscreen .viewer__freeze-button { grid-row: 2; }
-  .viewer--fullscreen .viewer__fullscreen-button { grid-row: 2; }
-  .viewer--fullscreen .viewer__panel { max-height: 32dvh; overflow-y: auto; }
-  .viewer--fullscreen .viewer__hud { max-height: 55%; }
+  .viewer--fullscreen .viewer__hud > * { grid-column: 1 / -1; min-width: 0; }
+  .viewer--fullscreen .viewer__controls { display: contents; }
+  .viewer--fullscreen .viewer__controls .btn { min-height: 48px; width: 100%; grid-column: auto; order: 5; }
+  .viewer--fullscreen .viewer__controls .viewer__sample-button,
+  .viewer--fullscreen .viewer__controls .viewer__capture-button,
+  .viewer--fullscreen .viewer__controls .viewer__adjust-button { order: 4; }
+  .viewer--fullscreen .viewer__controls .viewer__sample-button { grid-column: 1; }
+  .viewer--fullscreen .viewer__controls .viewer__capture-button { grid-column: 2; min-height: 64px !important; border-radius: 999px; font-weight: 700; }
+  .viewer--fullscreen .viewer__controls .viewer__adjust-button { grid-column: 3; }
+  .viewer--fullscreen .viewer__controls .viewer__auto-button { grid-column: 1 / -1; order: 2; }
+  .viewer--fullscreen .viewer__hud:has(.viewer__gallery) .viewer__auto-button { grid-column: 3; }
+  .viewer--fullscreen .viewer__gallery { grid-column: 1 / 3; }
+  .viewer--fullscreen .viewer__panel { max-height: var(--panel); overflow-y: auto; }
   .viewer__hud-reveal { min-height: 48px; min-width: 48px; }
   .viewer__panel .btn, .viewer__field select { min-height: 48px; }
-  .viewer__slider { min-width: 0; }
-  .viewer__slider input { min-width: 0; }
+  /* While adjusting, seeing the picture matters more than the other buttons. It
+     moves up to the middle of the space above the panel. */
+  .viewer--fullscreen { --panel: max(32dvh, 12.5rem); --lift: calc(var(--panel) / 2 + 2.9rem); }
+  .viewer--fullscreen.viewer--adjusting .viewer__hud { max-height: none; }
+  .viewer--fullscreen.viewer--adjusting .viewer__viewport { transform: translateY(calc(-1 * var(--lift))); }
+  .viewer--fullscreen.viewer--adjusting .viewer__auto-hint { transform: translateY(var(--lift)); }
+  .viewer--fullscreen.viewer--adjusting .viewer__controls .viewer__freeze-button { order: 4; grid-column: 1; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .viewer__sample-help { right: 145px; }
   .viewer__loupe { top: calc(0.5rem + env(safe-area-inset-top)); }
+  /* Sideways there is room beside the picture rather than below it. */
+  .viewer--fullscreen.viewer--adjusting { --side: calc(min(21rem, 45vw) + env(safe-area-inset-right)); }
+  .viewer--fullscreen.viewer--adjusting .viewer__hud {
+    display: flex;
+    align-items: stretch;
+    top: 0;
+    left: auto;
+    width: var(--side);
+    max-height: none;
+    padding-right: calc(0.75rem + env(safe-area-inset-right));
+  }
+  .viewer--fullscreen.viewer--adjusting .viewer__panel { flex: 1; min-height: 0; max-height: none; overflow-y: auto; align-content: start; }
+  .viewer--fullscreen.viewer--adjusting .viewer__controls { display: flex; }
+  .viewer--fullscreen.viewer--adjusting .viewer__controls .btn { flex: 1; padding-inline: 0.5rem; }
+  .viewer--fullscreen.viewer--adjusting .viewer__viewport { transform: translateX(calc(var(--side) / -2)); }
+  .viewer--fullscreen.viewer--adjusting .viewer__auto-hint { transform: none; }
+  .viewer--fullscreen.viewer--adjusting .viewer__status { left: calc((100% - var(--side)) / 2); }
+}
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
+  .viewer--adjusting .viewer__gallery,
+  .viewer--adjusting .viewer__auto-button,
+  .viewer--adjusting .viewer__stop-button,
+  .viewer--adjusting .viewer__sample-button,
+  .viewer--adjusting .viewer__fullscreen-button,
+  .viewer--adjusting .viewer__status-detail { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viewer--fullscreen .viewer__viewport,
+  .viewer--fullscreen .viewer__auto-hint { transition: transform 0.2s ease-out; }
 }
 .viewer--fullscreen .viewer__gallery { order: 1; }
 .viewer--fullscreen .viewer__panel { order: 2; }

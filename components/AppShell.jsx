@@ -1,10 +1,9 @@
-import Script from "next/script";
 import { SerwistProvider } from "@serwist/next/react";
+import AdSense from "@/components/AdSense";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import JsonLd from "@/components/JsonLd";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import VignetteOptOut from "@/components/VignetteOptOut";
 import { getDictionary, getLocaleDir } from "@/lib/i18n";
 import { buildOrganizationSchema, buildWebsiteSchema } from "@/lib/schema";
 import { siteConfig } from "@/lib/site-config";
@@ -22,6 +21,7 @@ export default function AppShell({ children, locale }) {
 
   return (
     <html lang={dictionary.htmlLang} dir={getLocaleDir(locale)}>
+      {/* eslint-disable-next-line @next/next/no-head-element -- root layout, moved out of app/ */}
       <head>
         {/* iOS PWA meta tags — required for Apple devices to treat this as a PWA */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -42,18 +42,7 @@ export default function AppShell({ children, locale }) {
 
         {gaTrackingId && <GoogleAnalytics trackingId={gaTrackingId} />}
 
-        {adsenseClient && (
-          <>
-            {/* Auto ads would otherwise serve full-screen vignettes, which the
-                Ad Experience Report reports as a POPUP violation. */}
-            <VignetteOptOut />
-            <Script
-              src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
-              strategy="afterInteractive"
-              crossOrigin="anonymous"
-            />
-          </>
-        )}
+        {adsenseClient && <AdSense client={adsenseClient} />}
       </body>
     </html>
   );
