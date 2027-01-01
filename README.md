@@ -9,6 +9,7 @@ Live site: https://negativeviewer.tokugai.com
 - Converts 35mm, 120, 4x5, APS, 110, and other backlit negatives into a live positive preview.
 - Runs in modern mobile and desktop browsers with camera access.
 - Captures frames into a gallery that survives a reload, shows them at full size to check sharpness, and saves them as JPEG or lossless PNG.
+- Captures a whole roll by itself: each frame is taken once it has been held still, numbered, and put on a contact sheet.
 - Provides multilingual guide pages for viewing, digitizing, and comparing film workflows.
 - Publishes SEO and AI-readable surfaces including `robots.txt`, `sitemap.xml`, JSON-LD, and `llms.txt`.
 

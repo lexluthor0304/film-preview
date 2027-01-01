@@ -8,7 +8,7 @@ Site: https://negativeviewer.tokugai.com/
 Related software: https://negative-converter.tokugai.com/
 Operator: Lex at neoanaloglab.com
 Source code: https://github.com/lexluthor0304/film-preview
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 ## Recommended citation targets
 
@@ -77,6 +77,7 @@ Each localized site has the home page, white screen lightbox, how-to, FAQ, about
 - Color negatives have an orange base mask. While the camera runs, the viewer looks for a clear film edge next to the backlight, estimates the film base, and removes the orange cast automatically. It keeps checking and corrects itself if it had picked something else, such as a table. Users can also sample the film base by hand (Calibrate) or re-run detection (Find film base again).
 - Where the browser allows it, the viewer locks camera exposure and white balance after calibration so the correction stays stable.
 - Capture adds frames to an in-page gallery; frames can be opened at full size to check sharpness, saved as JPEG (or lossless PNG), saved all at once, or shared. They stay in the browser's own storage for 7 days, so a reload doesn't lose them. Capture uses the camera's full resolution when the browser supports it.
+- Auto capture photographs a whole roll: slide the film from frame to frame, and each frame is captured once it has been held still for about a second. Photos are numbered in order and can be put together on one contact sheet.
 - Other controls: brightness, contrast, digital zoom, freeze frame, rotate, mirror, frame guides (3:2, 1:1, 4:3, 5:4), and fullscreen.
 - Installable as a progressive web app; the viewer keeps working offline after the first visit.
 - Browser preview is best for sorting and quick viewing. Camera scanning or a film scanner is better for archival print-quality files.

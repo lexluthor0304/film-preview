@@ -641,8 +641,7 @@ main {
     line-height: 1.2;
   }
   .viewer__controls .btn:first-child,
-  .viewer__sample-button,
-  .viewer__fullscreen-button {
+  .viewer__sample-button {
     grid-column: 1 / -1;
   }
   .viewer__placeholder {
@@ -759,6 +758,39 @@ main {
   border-radius: 2px;
   pointer-events: none;
 }
+/* Automatic capture: green means the picture is good, now wait or move on. */
+.viewer__guide--hold,
+.viewer__guide--next {
+  border: 2px solid #78edb3;
+}
+.viewer__guide--hold::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: #78edb3;
+  transform-origin: left;
+  animation: viewer-hold 0.65s linear both;
+}
+@keyframes viewer-hold {
+  from {
+    transform: scaleX(0);
+  }
+}
+.viewer__auto-hint {
+  position: absolute;
+  inset: calc(0.5rem + env(safe-area-inset-top)) 0 auto;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  margin: 0 auto;
+  padding: 0.45rem 1rem;
+  border-radius: 1.3rem;
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
+  font-size: 0.95rem;
+  text-align: center;
+  pointer-events: none;
+}
 .viewer__flash {
   position: absolute;
   inset: 0;
@@ -849,15 +881,32 @@ main {
   background: #111;
 }
 .viewer__shot-open {
+  position: relative;
   padding: 0;
   border: 0;
   border-radius: 4px;
   background: none;
   cursor: zoom-in;
 }
+.viewer__shot-number {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-start: 4px;
+  min-width: 1.3rem;
+  padding: 0 0.25rem;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
 .viewer__shot-actions {
   display: flex;
   gap: 0.25rem;
+}
+/* Tapping a photo offers the same, with room for it. */
+.viewer--fullscreen .viewer__shot-actions {
+  display: none;
 }
 .btn--small {
   padding: 0.25rem 0.55rem;
@@ -1530,21 +1579,28 @@ body:has(.viewer--active) .contest-promo { display: none; }
   /* モバイルでは告知を文書フロー内に置き、操作ボタンを覆わない。 */
   .contest-promo { position: relative; inset: auto; margin: 1rem 0.75rem; width: auto; }
   .contest-promo__close { width: 44px; height: 44px; }
-  .viewer--fullscreen .viewer__controls {
+  /* One grid for everything, so that the photos and the button for automatic
+     capture can share a row. */
+  .viewer--fullscreen .viewer__hud {
     display: grid;
     grid-template-columns: 1fr 1.15fr 1fr;
     align-items: center;
     gap: 0.5rem;
+    max-height: 55%;
   }
-  .viewer--fullscreen .viewer__controls .btn { min-height: 48px; width: 100%; grid-column: auto; }
-  .viewer--fullscreen .viewer__controls .viewer__sample-button { grid-column: 1; grid-row: 1; }
-  .viewer--fullscreen .viewer__controls .viewer__capture-button { grid-column: 2; grid-row: 1; min-height: 64px !important; border-radius: 999px; font-weight: 700; }
-  .viewer--fullscreen .viewer__controls .viewer__adjust-button { grid-column: 3; grid-row: 1; }
-  .viewer--fullscreen .viewer__stop-button { grid-row: 2; }
-  .viewer--fullscreen .viewer__freeze-button { grid-row: 2; }
-  .viewer--fullscreen .viewer__fullscreen-button { grid-row: 2; }
+  .viewer--fullscreen .viewer__hud > * { grid-column: 1 / -1; min-width: 0; }
+  .viewer--fullscreen .viewer__controls { display: contents; }
+  .viewer--fullscreen .viewer__controls .btn { min-height: 48px; width: 100%; grid-column: auto; order: 5; }
+  .viewer--fullscreen .viewer__controls .viewer__sample-button,
+  .viewer--fullscreen .viewer__controls .viewer__capture-button,
+  .viewer--fullscreen .viewer__controls .viewer__adjust-button { order: 4; }
+  .viewer--fullscreen .viewer__controls .viewer__sample-button { grid-column: 1; }
+  .viewer--fullscreen .viewer__controls .viewer__capture-button { grid-column: 2; min-height: 64px !important; border-radius: 999px; font-weight: 700; }
+  .viewer--fullscreen .viewer__controls .viewer__adjust-button { grid-column: 3; }
+  .viewer--fullscreen .viewer__controls .viewer__auto-button { grid-column: 1 / -1; order: 2; }
+  .viewer--fullscreen .viewer__hud:has(.viewer__gallery) .viewer__auto-button { grid-column: 3; }
+  .viewer--fullscreen .viewer__gallery { grid-column: 1 / 3; }
   .viewer--fullscreen .viewer__panel { max-height: 32dvh; overflow-y: auto; }
-  .viewer--fullscreen .viewer__hud { max-height: 55%; }
   .viewer__hud-reveal { min-height: 48px; min-width: 48px; }
   .viewer__panel .btn, .viewer__field select { min-height: 48px; }
   .viewer__slider { min-width: 0; }

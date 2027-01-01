@@ -40,7 +40,11 @@ const steps = [
   },
   {
     name: "Capture and save the frames you want",
-    text: "Press Capture to add the current frame to the Captured frames gallery under the viewer, then save it as a JPEG or share it. Tap a photo to view it large and check that it is sharp. Freeze frame holds the picture still while you adjust it. For a whole roll, slide the strip across without moving the camera, capture each frame, then press Save all.",
+    text: "Press Capture to add the current frame to the Captured frames gallery under the viewer, then save it as a JPEG or share it. Tap a photo to view it large and check that it is sharp. Freeze frame holds the picture still while you adjust it.",
+  },
+  {
+    name: "Capture a whole roll automatically",
+    text: "Turn on Auto capture and slide the film from frame to frame. Line one up in the frame guide and hold still for about a second: it is captured by itself, and a flash on the screen tells you to move on. The photos are numbered in order. At the end, press Contact sheet to see the whole roll on one picture, or Save all. The guide is set for 35mm; for other formats, change Frame guide in Adjust first.",
   },
 ];
 

@@ -58,9 +58,9 @@ const describe = ({ width, height, blob }) =>
     .filter(Boolean)
     .join(" · ");
 
-// One captured photo on the whole screen, to check it before saving. The browser
-// does the scrolling, from photo to photo and across an enlarged one, as it does
-// everywhere else on the phone. Only the zoom is ours.
+// A captured photo or a contact sheet on the whole screen, to check it before
+// saving. The browser does the scrolling, from photo to photo and across an
+// enlarged one, as it does everywhere else on the phone. Only the zoom is ours.
 export default function PhotoViewer({
   shots,
   currentId,
@@ -200,11 +200,11 @@ export default function PhotoViewer({
     <dialog ref={dialogRef} className="photo" aria-label={labels.gallery} onClose={onClose}>
       <div className="photo__bar">
         <p className="photo__info">
-          <strong role="status">
-            <bdi dir="ltr">
-              {index + 1} / {shots.length}
-            </bdi>
-          </strong>
+          {shot.number && (
+            <strong role="status">
+              <bdi dir="ltr">#{shot.number}</bdi>
+            </strong>
+          )}
           <bdi dir="ltr">{describe(shot)}</bdi>
         </p>
         <button
@@ -240,9 +240,12 @@ export default function PhotoViewer({
           onDragStart={(event) => event.preventDefault()}
           onClick={onClick}
         >
-          {shots.map((item, i) => (
+          {shots.map((item) => (
             <div key={item.id} className="photo__slide" dir="ltr">
-              <ShotImage shot={item} alt={`${labels.shotAlt} ${shots.length - i}`} />
+              <ShotImage
+                shot={item}
+                alt={item.number ? `${labels.shotAlt} ${item.number}` : labels.contactSheet}
+              />
             </div>
           ))}
         </div>
@@ -281,9 +284,11 @@ export default function PhotoViewer({
             {labels.share}
           </button>
         )}
-        <button type="button" className="btn" onClick={() => onRemove(shot)}>
-          {labels.deleteShot}
-        </button>
+        {onRemove && (
+          <button type="button" className="btn" onClick={() => onRemove(shot)}>
+            {labels.deleteShot}
+          </button>
+        )}
       </div>
     </dialog>
   );

@@ -12,6 +12,7 @@ import {
   trackFilmBase,
   unlockCameraColor,
 } from "@/lib/camera-calibration";
+import { SAMPLE_MS, createAutoShutter, readSample } from "@/lib/auto-shutter";
 import { cameraErrorKind, isInAppBrowser } from "@/lib/camera-errors";
 import { srgbToLinear, linearToSrgb } from "@/lib/color";
 import {
@@ -19,6 +20,7 @@ import {
   clampPan,
   contentRect,
   clientToContentNorm,
+  displayRectToSource,
   displayToSource,
   panDeltaToSource,
   fitRect,
@@ -31,7 +33,14 @@ import { defaultLocale, getDictionary } from "@/lib/i18n";
 import { siteConfig } from "@/lib/site-config";
 import { trackEvent } from "@/lib/analytics";
 import { keepScreenAwake } from "@/lib/wake-lock";
-import { deleteShots, loadShots, mergeShots, saveShots } from "@/lib/shot-store";
+import { makeContactSheet } from "@/lib/contact-sheet";
+import {
+  deleteShots,
+  loadShots,
+  mergeShots,
+  saveShots,
+  shotFileName,
+} from "@/lib/shot-store";
 
 const GAMMA_MIN = 1.0;
 const GAMMA_MAX = 2.4;
@@ -53,9 +62,6 @@ const FILM_TYPE_INDEX = { color: 0, bw: 1, positive: 2 };
 // Aspect ratios for the frame guide, keyed by select value.
 const GUIDE_ASPECTS = { "3:2": 3 / 2, "1:1": 1, "4:3": 4 / 3, "5:4": 5 / 4 };
 const GUIDE_FRACTION = 0.9;
-
-const shotFileName = (shot) =>
-  `negative-viewer-${shot.id}.${shot.blob.type === "image/png" ? "png" : "jpg"}`;
 
 function buildLuts(correction, ev = 0, filmType = "color") {
   const luts = [new Uint8Array(256), new Uint8Array(256), new Uint8Array(256)];
@@ -143,6 +149,10 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const shotsRef = useRef([]);
   const shotSeqRef = useRef(0);
   const coveredRef = useRef(false); // a large photo hides the live picture
+  const capturingRef = useRef(false);
+  const shutterRef = useRef(null); // while photos are captured automatically
+  const autoReadyRef = useRef(false);
+  const filmInViewRef = useRef(null); // whether the film's edge shows; null if nobody looks
 
   const [calibrating, setCalibrating] = useState(false); // getting ready to sample by hand
   const [searching, setSearching] = useState(false); // looking for the base in the background
@@ -175,10 +185,14 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const [hudHidden, setHudHidden] = useState(false);
   const [shots, setShots] = useState([]);
   const [photoId, setPhotoId] = useState(null); // the shot on show in the large preview
+  const [sheet, setSheet] = useState(null); // the contact sheet, while it is on show
+  const [makingSheet, setMakingSheet] = useState(false);
   const [removedShots, setRemovedShots] = useState([]); // can still be brought back
   const [shotsVolatile, setShotsVolatile] = useState(false); // storage failed
   const [flash, setFlash] = useState(false);
   const [capturing, setCapturing] = useState(false);
+  const [autoCapture, setAutoCapture] = useState(false);
+  const [autoPhase, setAutoPhase] = useState("aim"); // "aim" | "hold" | "next"
   const [canShareFiles, setCanShareFiles] = useState(false);
 
   useEffect(() => {
@@ -641,12 +655,17 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
         setCalibrationMessage(hint === "noBase" ? "noBase" : "");
       },
       onLock: setCameraLocked,
+      onView: (inView) => {
+        filmInViewRef.current = inView;
+      },
     }).catch((err) => {
       if (err.name === "AbortError") return;
       console.error("Film base tracking failed:", err);
       trackEvent("film_base_calibrate", { method: "auto", calibration_result: "error" });
       setSearching(false);
       setCalibrationMessage("noBase");
+    }).finally(() => {
+      filmInViewRef.current = null;
     });
   };
 
@@ -794,6 +813,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
 
   const stopCamera = () => {
     leaveSampling();
+    setAutoCapture(false);
     setCameraLocked(false);
     pauseDrawing();
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -891,13 +911,14 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
 
   // Full-resolution still via ImageCapture, processed through the same
   // shader settings as the live preview. Returns null when unavailable.
-  const highResShot = async () => {
+  const highResShot = async (onTaken) => {
     const imageCapture = imageCaptureRef.current;
     if (!imageCapture) return null;
     const pipeline = ensureCapturePipeline();
     if (!pipeline) return null;
     const { videoWidth, videoHeight } = videoRef.current;
     const photoBlob = await imageCapture.takePhoto();
+    onTaken();
     let bitmap = await createImageBitmap(photoBlob);
     // Cut the still down to what the preview showed, so the saved photo matches
     // the framing (and the frame guide) on screen.
@@ -933,9 +954,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     return encodeShot(captureCanvasRef.current);
   };
 
-  const captureShot = async () => {
-    if (!isCameraOn || capturing) return;
-    setCapturing(true);
+  const signalCapture = () => {
     setFlash(true);
     window.setTimeout(() => setFlash(false), FLASH_MS);
     try {
@@ -943,13 +962,33 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     } catch {
       // Vibration is best-effort.
     }
+  };
+
+  // Runs from a timer too, so it must not rely on anything but refs.
+  const captureShot = async (trigger) => {
+    if (!isCameraOnRef.current || capturingRef.current) return;
+    capturingRef.current = true;
+    setCapturing(true);
+    // A tap is answered at once. Without one, the signal means that the film may
+    // be moved on, so it has to wait until the photo is taken.
+    let signalled = trigger === "manual";
+    if (signalled) {
+      signalCapture();
+      shutterRef.current?.skip();
+    }
+    const onTaken = () => {
+      if (signalled) return;
+      signalled = true;
+      signalCapture();
+      setAutoPhase("next");
+    };
     let image = null;
     let method = "preview";
     // A frozen preview must save exactly what is on screen; takePhoto would
     // capture the live sensor instead.
     if (!frozenRef.current) {
       try {
-        image = await highResShot();
+        image = await highResShot(onTaken);
         if (image) method = "full_res";
       } catch {
         image = null;
@@ -957,7 +996,9 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     }
     if (!image && canvasRef.current) {
       try {
-        image = await encodeShot(canvasRef.current);
+        const encoded = encodeShot(canvasRef.current); // copies the picture first
+        onTaken();
+        image = await encoded;
       } catch {
         image = null;
       }
@@ -965,12 +1006,26 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     if (image) {
       shotSeqRef.current += 1;
       const createdAt = Date.now();
-      const shot = { id: `${createdAt}-${shotSeqRef.current}`, createdAt, ...image };
+      const number = Math.max(0, ...shotsRef.current.map((shot) => shot.number)) + 1;
+      const shot = { id: `${createdAt}-${shotSeqRef.current}`, createdAt, number, ...image };
       setShots((prev) => mergeShots([shot], prev));
       keepShots([shot]);
-      trackEvent("frame_capture", { method, film_type: filmTypeRef.current });
+      trackEvent("frame_capture", { method, trigger, film_type: filmTypeRef.current });
     }
+    capturingRef.current = false;
     setCapturing(false);
+  };
+
+  const toggleAutoCapture = () => {
+    if (!autoCapture) {
+      trackEvent("auto_capture_start", { film_type: filmTypeRef.current });
+      // The guide shows where the frame has to be, and what will be saved.
+      if (guideRef.current === "off") changeGuide("3:2");
+      // Held sideways, the controls would hide part of it. A tap brings them back.
+      if (isFullscreen && window.matchMedia("(max-height: 500px)").matches) setHudHidden(true);
+      setAutoPhase("aim");
+    }
+    setAutoCapture(!autoCapture);
   };
 
   const keepShots = (list) => {
@@ -1032,9 +1087,21 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     setPhotoId(neighbor?.id ?? null);
   };
 
+  const showContactSheet = async () => {
+    trackEvent("contact_sheet", { frames: shots.length });
+    setMakingSheet(true);
+    try {
+      setSheet(await makeContactSheet(shots));
+    } catch (err) {
+      console.error("Contact sheet failed:", err);
+    } finally {
+      setMakingSheet(false);
+    }
+  };
+
   const saveAllShots = async () => {
     // Slight spacing keeps browsers from coalescing/blocking the downloads.
-    for (const shot of shotsRef.current) {
+    for (const shot of [...shotsRef.current].reverse()) {
       downloadShot(shot);
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
@@ -1198,7 +1265,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
 
   // Hold the picture while a large photo covers it. People lower the phone to
   // look at a photo, and the film base must not be searched on the table.
-  const photoOpen = photoId !== null;
+  const photoOpen = photoId !== null || sheet !== null;
   useEffect(() => {
     if (!photoOpen) return;
     coveredRef.current = true;
@@ -1210,6 +1277,54 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [photoOpen]);
+
+  // Until the base is found the colors are wrong, but don't wait for it forever.
+  const baseExpected =
+    searching && filmType !== "positive" && sampleSource === "none" && !calibrationMessage && !bwHint;
+  useEffect(() => {
+    autoReadyRef.current = !calibrating && !armSample && !baseExpected;
+  }, [calibrating, armSample, baseExpected]);
+
+  // Automatic capture: watch the picture inside the frame guide.
+  useEffect(() => {
+    if (!autoCapture || !isCameraOn) return;
+    const shutter = createAutoShutter();
+    shutterRef.current = shutter;
+    let filmWasInView = false;
+    let lastTime = -1;
+    const timer = setInterval(() => {
+      const video = videoRef.current;
+      if (!autoReadyRef.current || capturingRef.current || video.paused) return;
+      if (video.currentTime === lastTime) return; // no new picture, which isn't the same as a still one
+      lastTime = video.currentTime;
+      const canvas = canvasRef.current;
+      const aspect = GUIDE_ASPECTS[guideRef.current] ?? canvas.width / canvas.height;
+      const rect = fitRect(canvas.width, canvas.height, aspect, GUIDE_FRACTION);
+      const part = displayRectToSource(
+        {
+          x: rect.x / canvas.width,
+          y: rect.y / canvas.height,
+          w: rect.w / canvas.width,
+          h: rect.h / canvas.height,
+        },
+        viewRef.current
+      );
+      // Where the film's edge showed last time but doesn't now, this may be a table.
+      const doubtful = filmWasInView && filmInViewRef.current === false;
+      const signal = shutter.push(readSample(video, part), performance.now(), { doubtful });
+      if (signal !== "shoot") {
+        setAutoPhase(signal);
+        return;
+      }
+      filmWasInView = filmInViewRef.current;
+      captureShot("auto");
+    }, SAMPLE_MS);
+    return () => {
+      clearInterval(timer);
+      shutterRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoCapture, isCameraOn]);
 
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
@@ -1261,6 +1376,11 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   if (sampleSource === "manual") statusLabel = t.baseManualLocked;
   if (calibrating || (searching && !frozen && !calibrationMessage)) statusLabel = t.findingBase;
 
+  // What to do next while photos are captured automatically.
+  let autoHint = { aim: t.autoAim, hold: t.autoHold, next: t.autoNext }[autoPhase];
+  if (calibrating || baseExpected) autoHint = t.findingBase;
+  const showAutoHint = autoCapture && !armSample && !frozen && !bwHint;
+
   const undoBar = removedShots.length > 0 && (
     <div className="viewer__undo" role="status">
       <span>{t.shotsDeleted}</span>
@@ -1298,7 +1418,11 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
           aria-label={t.canvasAria}
         />
         {guideStyle && !armSample && (
-          <div className="viewer__guide" style={guideStyle} aria-hidden="true" />
+          <div
+            className={`viewer__guide${showAutoHint ? ` viewer__guide--${autoPhase}` : ""}`}
+            style={guideStyle}
+            aria-hidden="true"
+          />
         )}
         {armSample && (
           <>
@@ -1315,6 +1439,17 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
           const viewport = viewportRef.current?.getBoundingClientRect();
           return rect && viewport && <div className="viewer__auto-region" aria-label={t.detectedBase} style={{ left: rect.left - viewport.left + autoRegion.x * rect.width, top: rect.top - viewport.top + autoRegion.y * rect.height, width: Math.max(16, autoRegion.width * rect.width), height: Math.max(16, autoRegion.height * rect.height) }} />;
         })()}
+        {showAutoHint && (
+          <p className="viewer__auto-hint" role="status">
+            {autoPhase === "next" && !capturing && shots.length > 0 && (
+              <bdi dir="ltr">#{shots[0].number} </bdi>
+            )}
+            {autoHint}
+            {calibrationMessage && (
+              <span className="viewer__status-detail">{t[`sampleError_${calibrationMessage}`]}</span>
+            )}
+          </p>
+        )}
         {flash && <div className="viewer__flash" aria-hidden="true" />}
         {isCameraOn && isFullscreen && hudHidden && (
           <button
@@ -1406,11 +1541,21 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
           {isCameraOn && (
             <button
               type="button"
-              onClick={captureShot}
+              onClick={() => captureShot("manual")}
               disabled={capturing || calibrating || armSample}
               className="btn viewer__capture-button"
             >
               {t.capture}
+            </button>
+          )}
+          {isCameraOn && (
+            <button
+              type="button"
+              onClick={toggleAutoCapture}
+              className={`btn viewer__auto-button${autoCapture ? " btn--primary" : ""}`}
+              aria-pressed={autoCapture}
+            >
+              {t.autoCapture}
             </button>
           )}
           <a
@@ -1551,6 +1696,16 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
                 {t.gallery} ({shots.length})
               </p>
               <div className="viewer__gallery-actions">
+                {shots.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={showContactSheet}
+                    disabled={makingSheet}
+                    className="btn btn--small"
+                  >
+                    {makingSheet ? `${t.contactSheet}…` : t.contactSheet}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={saveAllShots}
@@ -1573,7 +1728,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
               {shotsVolatile ? t.galleryVolatile : t.galleryNote}
             </p>
             <div className="viewer__gallery-strip">
-              {shots.map((shot, index) => (
+              {shots.map((shot) => (
                 <figure key={shot.id} className="viewer__shot">
                   <button
                     type="button"
@@ -1582,7 +1737,10 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
                     className="viewer__shot-open"
                     title={t.viewPhoto}
                   >
-                    <ShotImage shot={shot} alt={`${t.shotAlt} ${shots.length - index}`} />
+                    <ShotImage shot={shot} alt={`${t.shotAlt} ${shot.number}`} />
+                    <span className="viewer__shot-number" aria-hidden="true">
+                      {shot.number}
+                    </span>
                   </button>
                   <div className="viewer__shot-actions">
                     <button
@@ -1621,7 +1779,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
           </div>
         )}
       </div>
-      {showNegativeControls && !armSample && !(isFullscreen && hudHidden) && (
+      {showNegativeControls && !armSample && !showAutoHint && !(isFullscreen && hudHidden) && (
         <div className="viewer__status">
           <p role="status">
             {bwHint ? t.bwFilmHint : statusLabel}
@@ -1635,7 +1793,18 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
           )}
         </div>
       )}
-      {photoOpen && (
+      {sheet && (
+        <PhotoViewer
+          shots={[sheet]}
+          currentId={sheet.id}
+          labels={t}
+          canShare={canShareFiles}
+          onSave={downloadShot}
+          onShare={shareShot}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {photoId !== null && (
         <PhotoViewer
           shots={shots}
           currentId={photoId}

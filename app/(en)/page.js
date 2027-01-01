@@ -57,6 +57,7 @@ const featureList = [
   "Works on phone, tablet, and laptop browsers",
   "Privacy-first: video never leaves your device",
   "Capture frames, check them at full size, then save or share them",
+  "Auto capture for whole rolls, with numbered photos and a contact sheet",
   "Works with 35mm, 120, 4×5, and APS negatives",
   "Connects to Negative Converter for saved files and orange-mask correction",
 ];
@@ -162,7 +163,8 @@ export default function HomePage() {
               <p>
                 Press <em>Capture</em> to collect frames in a gallery, then save them
                 as JPEGs or share them. Where the browser allows it, captures use the
-                camera's full resolution.
+                camera's full resolution. <em>Auto capture</em> shoots a whole roll
+                while you slide the film.
               </p>
             </div>
             <div className="feature-card">

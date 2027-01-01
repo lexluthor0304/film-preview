@@ -49,11 +49,11 @@ const faqs = [
   },
   {
     q: "How do I save a photo?",
-    a: "Press Capture while the camera is running. Each capture goes into the Captured frames gallery under the viewer, where you can save it as a JPEG, share it, or use Save all. When the browser supports it, Capture takes a full-resolution still from the camera instead of the preview frame. Files are named negative-viewer-<timestamp>.jpg and go to your Downloads (the Files app on iOS).",
+    a: "Press Capture while the camera is running. Each capture goes into the Captured frames gallery under the viewer, where you can save it as a JPEG, share it, or use Save all. When the browser supports it, Capture takes a full-resolution still from the camera instead of the preview frame. Files are named negative-viewer-<date>-<number>.jpg and go to your Downloads (the Files app on iOS).",
   },
   {
     q: "Can I batch-process a whole roll?",
-    a: "Yes — manually. Lay the strip on the backlight, slide each frame into view and press Capture, then use Save all to download the set. There is no automated batch endpoint because that would require server upload, which we deliberately avoid.",
+    a: "Yes. Turn on Auto capture, slide the film from frame to frame and hold each one still for about a second: it is captured by itself and numbered. Then use Save all to download the set, or Contact sheet to get the whole roll on one picture. It all happens on your device, so nothing is uploaded.",
   },
   {
     q: "Can I process negatives I already photographed or scanned?",

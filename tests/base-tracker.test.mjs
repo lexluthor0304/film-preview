@@ -110,6 +110,18 @@ test('正しい片基は、画像だけや白い光源だけが写っても保�
   assert.equal(run(tracker, film, 60), null);
 });
 
+test('保持中の片基が写っているかどうかを、フレームごとに知らせる', () => {
+  const tracker = createBaseTracker('color');
+  assert.equal(tracker.inView, false);
+  run(tracker, film, 40);
+  tracker.push(film);
+  assert.equal(tracker.inView, true);
+  tracker.push(desk);
+  assert.equal(tracker.inView, false);
+  tracker.push(film);
+  assert.equal(tracker.inView, true);
+});
+
 test('露出を固定できないカメラの明るさの変化では差し替えない', () => {
   const tracker = createBaseTracker('color');
   const dim = { light: [205, 205, 205], base: [160, 105, 60], image: (x) => [60 + (x % 20), 40, 20] };
