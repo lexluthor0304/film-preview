@@ -83,9 +83,16 @@ test('フィルムかどうか疑わしいときは、長く待ってから撮�
 test('手動で撮ったコマを、続けて自動で撮らない', () => {
   const shutter = createAutoShutter();
   run(shutter, repeat(sample(photo(6)), 0.5));
-  shutter.skip();
+  shutter.skip(sample(photo(6)));
   assert.equal(shots(run(shutter, repeat(sample(photo(6)), 3), 600)), 0);
   assert.equal(shots(run(shutter, repeat(sample(photo(7)), 2), 4000)), 1);
+});
+
+test('手動で撮った直後に次のコマへ進めても、次のコマを自動で撮る', () => {
+  const shutter = createAutoShutter();
+  run(shutter, repeat(sample(photo(6)), 0.5));
+  shutter.skip(sample(photo(6)));
+  assert.equal(shots(run(shutter, repeat(sample(photo(7)), 2), 1500)), 1);
 });
 
 test('中断した後は、止まっている時間を数え直す', () => {
