@@ -34,6 +34,7 @@ import { siteConfig } from "@/lib/site-config";
 import { trackEvent } from "@/lib/analytics";
 import { keepScreenAwake } from "@/lib/wake-lock";
 import { makeContactSheet } from "@/lib/contact-sheet";
+import { watchPictures } from "@/lib/new-pictures";
 import {
   deleteShots,
   loadShots,
@@ -55,6 +56,7 @@ const THUMB_HEIGHT = 216; // 72 CSS px on a 3x screen
 // Arguments for toBlob(). A photo is about 5 times smaller as JPEG.
 const PHOTO_FORMATS = { jpeg: ["image/jpeg", 0.95], png: ["image/png"] };
 const UNDO_MS = 8000;
+const CONTEXT_RETRY_MS = 5000;
 const SETTINGS_KEY = "negative-viewer-settings-v1";
 
 const FILM_TYPES = ["color", "bw", "positive"];
@@ -137,6 +139,9 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const formatRef = useRef("jpeg");
   const sampleSourceRef = useRef("none");
   const lutRef = useRef(null);
+  const hasNewPictureRef = useRef(null);
+  const redrawRef = useRef(true); // colors or view have changed
+  const contextLostAtRef = useRef(-Infinity);
   const streamRef = useRef(null);
   const imageCaptureRef = useRef(null);
   const letScreenSleepRef = useRef(null);
@@ -154,6 +159,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const autoReadyRef = useRef(false);
   const filmInViewRef = useRef(null); // whether the film's edge shows; null if nobody looks
 
+  const [surface, setSurface] = useState({ id: 0, webgl: true }); // the canvas in use
   const [calibrating, setCalibrating] = useState(false); // getting ready to sample by hand
   const [searching, setSearching] = useState(false); // looking for the base in the background
   const [bwHint, setBwHint] = useState(false);
@@ -256,18 +262,49 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   }, []);
 
   useEffect(() => {
+    hasNewPictureRef.current = watchPictures(videoRef.current);
+  }, []);
+
+  // Browsers take WebGL away when memory runs short or the graphics driver
+  // restarts. That canvas stays black from then on, so go on with a new one.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const replace = (webgl) => setSurface(({ id }) => ({ id: id + 1, webgl }));
+    const onLost = () => {
+      // Lost again within seconds: do without it.
+      const now = performance.now();
+      replace(now - contextLostAtRef.current > CONTEXT_RETRY_MS);
+      contextLostAtRef.current = now;
+    };
+    let pipeline = null;
+    try {
+      pipeline = surface.webgl ? createWebGLPipeline(canvas) : null;
+    } catch (err) {
+      console.error("WebGL failed:", err);
+      replace(false);
+      return;
+    }
+    pipelineRef.current = pipeline;
+    canvas.addEventListener("webglcontextlost", onLost);
+    pointerStateRef.current.pointers.clear(); // they were on the old canvas
+    pushColorState();
+    pushView();
+    recomputeGuideSoon();
+    return () => {
+      canvas.removeEventListener("webglcontextlost", onLost);
+      pipeline?.dispose();
+      pipelineRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [surface]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const host = window.location.hostname;
     const isLocalHost =
       host === "localhost" || host === "127.0.0.1" || host === "::1";
     if (!window.isSecureContext && !isLocalHost) {
       setInsecureContext(true);
-    }
-    if (canvasRef.current) {
-      const pipeline = createWebGLPipeline(canvasRef.current);
-      if (pipeline) {
-        pipelineRef.current = pipeline;
-      }
     }
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
@@ -373,6 +410,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
       : null;
 
   const pushColorState = () => {
+    redrawRef.current = true;
     const correction = currentCorrection();
     if (samplingRef.current) {
       pipelineRef.current?.setCorrection(null);
@@ -391,6 +429,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   };
 
   const pushView = () => {
+    redrawRef.current = true;
     setAutoRegion(null);
     pipelineRef.current?.setView(viewRef.current);
     setZoomUi(viewRef.current.zoom);
@@ -561,8 +600,8 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     const sy = (0.5 + view.pan.y) * sh - srcH / 2;
     ctx.save();
     ctx.translate(cw / 2, ch / 2);
-    if (view.mirror) ctx.scale(-1, 1);
     ctx.rotate((view.rotate * Math.PI) / 2);
+    if (view.mirror) ctx.scale(-1, 1);
     ctx.drawImage(source, sx, sy, srcW, srcH, -sw / 2, -sh / 2, sw, sh);
     ctx.restore();
     if (samplingRef.current) return;
@@ -581,15 +620,20 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     );
   };
 
-  const processVideo = () => {
-    const videoEl = calibrationFrameRef.current || videoRef.current;
-    const canvas = canvasRef.current;
-    if (!videoEl || !canvas) return;
+  const drawPicture = () => {
+    redrawRef.current = false;
+    const source = calibrationFrameRef.current || videoRef.current;
     if (pipelineRef.current) {
-      pipelineRef.current.renderFrame(videoEl);
+      pipelineRef.current.renderFrame(source);
     } else {
-      renderCpuFrame(videoEl);
+      renderCpuFrame(source);
     }
+  };
+
+  const processVideo = () => {
+    // The picture to sample from stands still, whatever the camera delivers.
+    const isNew = hasNewPictureRef.current() && !calibrationFrameRef.current;
+    if (isNew || redrawRef.current) drawPicture();
     animationFrameRef.current = requestAnimationFrame(processVideo);
   };
 
@@ -848,6 +892,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
       setFrozen(false);
     } else {
       videoEl.pause();
+      redrawRef.current = true; // the last picture may not be on the canvas yet
       frozenRef.current = true;
       setFrozen(true);
     }
@@ -899,7 +944,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   };
 
   const ensureCapturePipeline = () => {
-    if (capturePipelineRef.current) return capturePipelineRef.current;
+    if (capturePipelineRef.current?.isLost() === false) return capturePipelineRef.current;
     const canvas = document.createElement("canvas");
     const pipeline = createWebGLPipeline(canvas);
     if (pipeline) {
@@ -909,16 +954,12 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     return pipeline;
   };
 
-  // Full-resolution still via ImageCapture, processed through the same
-  // shader settings as the live preview. Returns null when unavailable.
-  const highResShot = async (onTaken) => {
-    const imageCapture = imageCaptureRef.current;
-    if (!imageCapture) return null;
+  // Runs a full-resolution still through the same shader settings as the live
+  // preview. Returns null when the two can't be lined up.
+  const processStill = async (photoBlob) => {
     const pipeline = ensureCapturePipeline();
     if (!pipeline) return null;
     const { videoWidth, videoHeight } = videoRef.current;
-    const photoBlob = await imageCapture.takePhoto();
-    onTaken();
     let bitmap = await createImageBitmap(photoBlob);
     // Cut the still down to what the preview showed, so the saved photo matches
     // the framing (and the frame guide) on screen.
@@ -952,6 +993,19 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     pipeline.renderFrame(bitmap);
     bitmap.close();
     return encodeShot(captureCanvasRef.current);
+  };
+
+  // Returns null where the browser can't take full-resolution stills.
+  const highResShot = async (onTaken) => {
+    const imageCapture = imageCaptureRef.current;
+    if (!imageCapture || !ensureCapturePipeline()) return null;
+    const photoBlob = await imageCapture.takePhoto();
+    onTaken();
+    const image = await processStill(photoBlob);
+    if (!capturePipelineRef.current.isLost()) return image;
+    // So large a photo can use up the memory, and then it comes out black.
+    const secondTry = await processStill(photoBlob);
+    return capturePipelineRef.current.isLost() ? null : secondTry;
   };
 
   const signalCapture = () => {
@@ -996,9 +1050,12 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     }
     if (!image && canvasRef.current) {
       try {
+        drawPicture();
+        const pipeline = pipelineRef.current;
         const encoded = encodeShot(canvasRef.current); // copies the picture first
         onTaken();
         image = await encoded;
+        if (pipeline?.isLost()) image = null; // it is black
       } catch {
         image = null;
       }
@@ -1253,7 +1310,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => canvas.removeEventListener("wheel", onWheel);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [surface]);
 
   // Pause the render loop while the tab is hidden; resume when it returns.
   useEffect(() => {
@@ -1354,8 +1411,6 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
       letScreenSleep();
       capturePipelineRef.current?.dispose();
       capturePipelineRef.current = null;
-      pipelineRef.current?.dispose();
-      pipelineRef.current = null;
     };
   }, []);
 
@@ -1409,6 +1464,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
           aria-label={t.videoAria}
         />
         <canvas
+          key={surface.id}
           ref={canvasRef}
           className={`viewer__canvas${armSample ? " viewer__canvas--sampling" : ""}`}
           onPointerDown={onPointerDown}
