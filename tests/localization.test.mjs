@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getLocalizedGuideFaqs, localizedSourceTitles } from '../lib/guide-seo.js';
+import { getLocalizedPage } from '../lib/localized-content.js';
 import { defaultLocale, getDictionary, translatedLocales } from '../lib/i18n.js';
 
 const coreGuides = ['/guides/film-negatives', '/guides/digitize-35mm', '/guides/film-vs-digital'];
@@ -29,5 +30,14 @@ test('全翻訳言語のビューアー文言が英語版と同じキーで揃�
     const viewer = getDictionary(locale).viewer;
     assert.deepEqual(Object.keys(viewer).sort(), Object.keys(english).sort(), locale);
     for (const [key, text] of Object.entries(viewer)) assert.ok(typeof text === 'string' && text, `${locale} ${key}`);
+  }
+});
+
+test('ぼやけたときの説明が全翻訳言語にあり、画面のボタン名と一致する', () => {
+  for (const locale of translatedLocales) {
+    const { zoom, adjust } = getDictionary(locale).viewer;
+    const { problems } = getLocalizedPage(locale, 'howTo');
+    assert.equal(problems.length, 4, locale);
+    assert.ok(problems.some(({ text }) => text.includes(zoom) && text.includes(adjust)), `${locale}: ${zoom} / ${adjust}`);
   }
 });

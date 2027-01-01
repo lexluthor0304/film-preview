@@ -32,7 +32,7 @@ const steps = [
   },
   {
     name: "Frame and focus on the negative",
-    text: "Move the camera close enough that one negative frame roughly fills the viewport. On phones, tap the screen to lock focus on the negative — autofocus will sometimes hunt for the backlight instead. Brace your elbows or use a small tripod for sharper results.",
+    text: "Move the camera closer until one negative frame fills the view. If the picture turns blurry first, the camera is too close to focus: move back until it is sharp, then zoom in with two fingers. Many phones need at least 10 cm (4 in). Brace your elbows or use a small tripod for sharper results.",
   },
   {
     name: "Let the viewer remove the orange cast",
@@ -57,7 +57,7 @@ export default function HowToUsePage() {
         data={buildHowToSchema({
           title: "How to use Negative Viewer to convert film negatives to positive images",
           description:
-            "A six-step guide for using a browser-based negative viewer to preview and digitize film negatives in real time.",
+            "A step-by-step guide for using a browser-based negative viewer to preview and digitize film negatives in real time.",
           steps,
           tools: [
             "A device with a camera and a modern browser",
@@ -181,6 +181,13 @@ export default function HowToUsePage() {
             it), or the browser remembered an earlier denial. In Chrome, click the
             lock icon in the address bar and re-allow the camera. In Safari iOS, go
             to Settings → Safari → Camera and confirm "Ask" or "Allow."
+          </p>
+          <h3>The image is blurry</h3>
+          <p>
+            The camera is probably too close. Move it back until the picture is
+            sharp, then zoom in with two fingers or with <em>Zoom</em> in Adjust.
+            The camera focuses by itself; tapping the picture does not change the
+            focus.
           </p>
           <h3>The image is dark</h3>
           <p>

@@ -205,9 +205,9 @@ export default function HomePage() {
             <li>
               <h3>Press Start camera and aim</h3>
               <p>
-                Allow camera access when prompted. Move closer or farther until a
-                single frame fills the viewport. Press <em>Capture</em> to keep a
-                frame, then save it as a JPEG.
+                Allow camera access when prompted. Find the distance where the picture
+                is sharp, then zoom in until a single frame fills the viewport. Press{" "}
+                <em>Capture</em> to keep a frame, then save it as a JPEG.
               </p>
             </li>
           </ol>
