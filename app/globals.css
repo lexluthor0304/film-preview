@@ -706,11 +706,16 @@ main {
   border-radius: var(--radius);
   background: var(--bg-elev);
 }
+.viewer__panel .btn {
+  max-width: 100%;
+  white-space: normal;
+}
 .viewer--fullscreen .viewer__panel {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.2);
 }
 .viewer__field {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -718,6 +723,7 @@ main {
   font-size: 0.9rem;
 }
 .viewer__field select {
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg-elev);
@@ -730,26 +736,58 @@ main {
   color: #eee;
 }
 .viewer__slider {
-  flex: 1 1 100%;
+  flex: 1 1 18rem; /* side by side where there is room */
+  min-width: 0;
+  max-width: 30rem;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   color: var(--ink-soft);
   font-size: 0.9rem;
 }
+.viewer__slider label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.viewer__slider label span {
+  min-width: 4.2em; /* lines up the sliders */
+}
 .viewer__slider input[type="range"] {
   flex: 1;
-  max-width: 16rem;
+  min-width: 0;
   accent-color: var(--accent);
   min-height: 44px;
 }
-.viewer__slider output {
-  min-width: 3.2ch;
-  font-variant-numeric: tabular-nums;
+/* The value, before and after it has been changed. */
+.viewer__slider output,
+.viewer__slider button {
+  flex: none;
+  min-width: 4.4rem;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  font-family: inherit;
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
-.viewer--fullscreen .viewer__slider {
+.viewer__slider button {
+  min-height: 40px;
+  border-color: var(--line);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--ink);
+  cursor: pointer;
+}
+.viewer--fullscreen .viewer__slider,
+.viewer--fullscreen .viewer__slider button {
   color: #fff;
+}
+.viewer--fullscreen .viewer__slider button {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
 }
 .viewer__guide {
   position: absolute;
@@ -1600,15 +1638,48 @@ body:has(.viewer--active) .contest-promo { display: none; }
   .viewer--fullscreen .viewer__controls .viewer__auto-button { grid-column: 1 / -1; order: 2; }
   .viewer--fullscreen .viewer__hud:has(.viewer__gallery) .viewer__auto-button { grid-column: 3; }
   .viewer--fullscreen .viewer__gallery { grid-column: 1 / 3; }
-  .viewer--fullscreen .viewer__panel { max-height: 32dvh; overflow-y: auto; }
+  .viewer--fullscreen .viewer__panel { max-height: var(--panel); overflow-y: auto; }
   .viewer__hud-reveal { min-height: 48px; min-width: 48px; }
   .viewer__panel .btn, .viewer__field select { min-height: 48px; }
-  .viewer__slider { min-width: 0; }
-  .viewer__slider input { min-width: 0; }
+  /* While adjusting, seeing the picture matters more than the other buttons. It
+     moves up to the middle of the space above the panel. */
+  .viewer--fullscreen { --panel: max(32dvh, 12.5rem); --lift: calc(var(--panel) / 2 + 2.9rem); }
+  .viewer--fullscreen.viewer--adjusting .viewer__hud { max-height: none; }
+  .viewer--fullscreen.viewer--adjusting .viewer__viewport { transform: translateY(calc(-1 * var(--lift))); }
+  .viewer--fullscreen.viewer--adjusting .viewer__auto-hint { transform: translateY(var(--lift)); }
+  .viewer--fullscreen.viewer--adjusting .viewer__controls .viewer__freeze-button { order: 4; grid-column: 1; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .viewer__sample-help { right: 145px; }
   .viewer__loupe { top: calc(0.5rem + env(safe-area-inset-top)); }
+  /* Sideways there is room beside the picture rather than below it. */
+  .viewer--fullscreen.viewer--adjusting { --side: calc(min(21rem, 45vw) + env(safe-area-inset-right)); }
+  .viewer--fullscreen.viewer--adjusting .viewer__hud {
+    display: flex;
+    top: 0;
+    left: auto;
+    width: var(--side);
+    max-height: none;
+    padding-right: calc(0.75rem + env(safe-area-inset-right));
+  }
+  .viewer--fullscreen.viewer--adjusting .viewer__panel { flex: 1; min-height: 0; max-height: none; overflow-y: auto; align-content: start; }
+  .viewer--fullscreen.viewer--adjusting .viewer__controls { display: flex; flex-wrap: nowrap; }
+  .viewer--fullscreen.viewer--adjusting .viewer__controls .btn { flex: 1; }
+  .viewer--fullscreen.viewer--adjusting .viewer__viewport { transform: translateX(calc(var(--side) / -2)); }
+  .viewer--fullscreen.viewer--adjusting .viewer__auto-hint { transform: none; }
+  .viewer--fullscreen.viewer--adjusting .viewer__status { left: calc((100% - var(--side)) / 2); }
+}
+@media (max-width: 720px), (max-height: 500px) and (orientation: landscape) {
+  .viewer--adjusting .viewer__gallery,
+  .viewer--adjusting .viewer__auto-button,
+  .viewer--adjusting .viewer__stop-button,
+  .viewer--adjusting .viewer__sample-button,
+  .viewer--adjusting .viewer__fullscreen-button,
+  .viewer--adjusting .viewer__status-detail { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .viewer--fullscreen .viewer__viewport,
+  .viewer--fullscreen .viewer__auto-hint { transition: transform 0.2s ease-out; }
 }
 .viewer--fullscreen .viewer__gallery { order: 1; }
 .viewer--fullscreen .viewer__panel { order: 2; }

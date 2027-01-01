@@ -27,6 +27,7 @@ import {
   previewCrop,
 } from "@/lib/view-transform";
 import LightPageLink from "@/components/LightPageLink";
+import AdjustSlider from "@/components/AdjustSlider";
 import PhotoViewer from "@/components/PhotoViewer";
 import ShotImage from "@/components/ShotImage";
 import { defaultLocale, getDictionary } from "@/lib/i18n";
@@ -127,6 +128,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const calibrationRef = useRef(null);
   const calibrationFrameRef = useRef(null);
   const loupeRef = useRef(null);
+  const panelRef = useRef(null);
   const nativeFullscreenRef = useRef(false);
   const wantFullscreenRef = useRef(false);
   const baseRef = useRef(null); // sampled base color, 0-255 per channel
@@ -574,12 +576,6 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     pushView();
   };
 
-  const resetView = () => {
-    viewRef.current = { zoom: 1, pan: { x: 0, y: 0 }, rotate: 0, mirror: false };
-    setMirror(false);
-    pushView();
-  };
-
   const renderCpuFrame = (source) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -869,7 +865,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     setFrozen(false);
     letScreenSleep();
     resetCorrection();
-    resetView();
+    changeZoom(1); // turned and mirrored stays: the film will lie the same way again
     if (pipelineRef.current) {
       pipelineRef.current.clear();
     } else if (canvasRef.current) {
@@ -1398,6 +1394,11 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guide, isCameraOn, isFullscreen]);
 
+  // On small laptops the panel opens below the edge of the screen.
+  useEffect(() => {
+    if (panelOpen && !isFullscreen) panelRef.current?.scrollIntoView({ block: "nearest" });
+  }, [panelOpen, isFullscreen]);
+
   useEffect(() => {
     const videoEl = videoRef.current;
     return () => {
@@ -1445,10 +1446,12 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     </div>
   );
 
+  const adjusting = isFullscreen && isCameraOn && panelOpen && !hudHidden;
+
   return (
     <div
       ref={viewerRef}
-      className={`viewer${isFullscreen ? " viewer--fullscreen" : ""}${isCameraOn ? " viewer--active" : ""}${armSample ? " viewer--sampling" : ""}`}
+      className={`viewer${isFullscreen ? " viewer--fullscreen" : ""}${isCameraOn ? " viewer--active" : ""}${armSample ? " viewer--sampling" : ""}${adjusting ? " viewer--adjusting" : ""}`}
     >
       {insecureContext && (
         <p className="viewer__notice" role="status">
@@ -1648,8 +1651,45 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
           )}
         </div>}
         {isCameraOn && panelOpen && (
-          <div className="viewer__panel">
-            {showNegativeControls && <button type="button" className="btn" disabled={calibrating || frozen} onClick={() => { setPanelOpen(false); dropBase(); startTracking(); }}>{t.findBaseAgain}</button>}
+          <div className="viewer__panel" ref={panelRef}>
+            <AdjustSlider
+              label={t.brightness}
+              value={ev}
+              initial={0}
+              text={`${ev >= 0 ? "+" : ""}${ev.toFixed(1)}`}
+              resetLabel={t.reset}
+              onChange={changeEv}
+              min={EV_MIN}
+              max={EV_MAX}
+              step={EV_STEP}
+              aria-label={t.brightnessAria}
+            />
+            {showNegativeControls && isCorrected && (
+              <AdjustSlider
+                label={t.contrast}
+                value={gamma}
+                initial={DEFAULT_GAMMA}
+                text={gamma.toFixed(2)}
+                resetLabel={t.reset}
+                onChange={changeGamma}
+                min={GAMMA_MIN}
+                max={GAMMA_MAX}
+                step={GAMMA_STEP}
+                aria-label={t.contrastAria}
+              />
+            )}
+            <AdjustSlider
+              label={t.zoom}
+              value={zoomUi}
+              initial={1}
+              text={`${zoomUi.toFixed(1)}×`}
+              resetLabel={t.reset}
+              onChange={changeZoom}
+              min={1}
+              max={MAX_ZOOM}
+              step={0.1}
+              aria-label={t.zoomAria}
+            />
             <label className="viewer__field">
               <span>{t.filmType}</span>
               <select
@@ -1661,18 +1701,6 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
                 <option value="positive">{t.filmPositive}</option>
               </select>
             </label>
-            {showNegativeControls && isCorrected && (
-              <button
-                type="button"
-                onClick={() => {
-                  resetCorrection();
-                  releaseCameraColor();
-                }}
-                className="btn btn--small"
-              >
-                {t.resetColorCast}
-              </button>
-            )}
             <label className="viewer__field">
               <span>{t.frameGuide}</span>
               <select value={guide} onChange={(e) => changeGuide(e.target.value)}>
@@ -1694,46 +1722,31 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
             >
               ⇄ {t.mirror}
             </button>
-            <label className="viewer__slider">
-              <span>{t.zoom}</span>
-              <input
-                type="range"
-                min={1}
-                max={MAX_ZOOM}
-                step={0.1}
-                value={zoomUi}
-                onChange={(e) => changeZoom(Number(e.target.value))}
-                aria-label={t.zoomAria}
-              />
-              <output>{zoomUi.toFixed(1)}×</output>
-            </label>
-            <label className="viewer__slider">
-              <span>{t.brightness}</span>
-              <input
-                type="range"
-                min={EV_MIN}
-                max={EV_MAX}
-                step={EV_STEP}
-                value={ev}
-                onChange={(e) => changeEv(Number(e.target.value))}
-                aria-label={t.brightnessAria}
-              />
-              <output>{ev >= 0 ? `+${ev.toFixed(1)}` : ev.toFixed(1)}</output>
-            </label>
+            {showNegativeControls && (
+              <button
+                type="button"
+                className="btn btn--small"
+                disabled={calibrating || frozen}
+                onClick={() => {
+                  setPanelOpen(false);
+                  dropBase();
+                  startTracking();
+                }}
+              >
+                {t.findBaseAgain}
+              </button>
+            )}
             {showNegativeControls && isCorrected && (
-              <label className="viewer__slider">
-                <span>{t.contrast}</span>
-                <input
-                  type="range"
-                  min={GAMMA_MIN}
-                  max={GAMMA_MAX}
-                  step={GAMMA_STEP}
-                  value={gamma}
-                  onChange={(e) => changeGamma(Number(e.target.value))}
-                  aria-label={t.contrastAria}
-                />
-                <output>{gamma.toFixed(2)}</output>
-              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  resetCorrection();
+                  releaseCameraColor();
+                }}
+                className="btn btn--small"
+              >
+                {t.resetColorCast}
+              </button>
             )}
             <label className="viewer__field">
               <span>{t.photoFormat}</span>
