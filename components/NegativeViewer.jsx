@@ -40,6 +40,7 @@ import {
   deleteShots,
   loadShots,
   mergeShots,
+  restoreShots,
   saveShots,
   shotFileName,
 } from "@/lib/shot-store";
@@ -1014,21 +1015,37 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
     }
   };
 
+  // What the frame guide shows now, as the automatic shutter looks at it.
+  const sampleGuide = () => {
+    const canvas = canvasRef.current;
+    const aspect = GUIDE_ASPECTS[guideRef.current] ?? canvas.width / canvas.height;
+    const rect = fitRect(canvas.width, canvas.height, aspect, GUIDE_FRACTION);
+    const part = displayRectToSource(
+      {
+        x: rect.x / canvas.width,
+        y: rect.y / canvas.height,
+        w: rect.w / canvas.width,
+        h: rect.h / canvas.height,
+      },
+      viewRef.current
+    );
+    return readSample(videoRef.current, part);
+  };
+
   // Runs from a timer too, so it must not rely on anything but refs.
   const captureShot = async (trigger) => {
     if (!isCameraOnRef.current || capturingRef.current) return;
     capturingRef.current = true;
     setCapturing(true);
-    // A tap is answered at once. Without one, the signal means that the film may
-    // be moved on, so it has to wait until the photo is taken.
-    let signalled = trigger === "manual";
-    if (signalled) {
-      signalCapture();
-      shutterRef.current?.skip();
-    }
+    // A tap is answered at once. But while photos are captured automatically, the
+    // signal means that the film may be moved on, so it waits for the photo.
+    const moveOnSignal = shutterRef.current !== null;
+    if (!moveOnSignal) signalCapture();
+    let taken = false;
     const onTaken = () => {
-      if (signalled) return;
-      signalled = true;
+      if (taken || !moveOnSignal) return;
+      taken = true;
+      if (trigger === "manual") shutterRef.current?.skip(sampleGuide());
       signalCapture();
       setAutoPhase("next");
     };
@@ -1116,8 +1133,9 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   };
 
   const undoRemove = () => {
-    setShots((prev) => mergeShots(removedShots, prev));
-    keepShots(removedShots);
+    const current = shotsRef.current;
+    setShots((prev) => restoreShots(removedShots, prev));
+    keepShots(restoreShots(removedShots, current).filter((shot) => !current.includes(shot)));
     setRemovedShots([]);
     if (photoId) setPhotoId(removedShots[0].id);
   };
@@ -1350,21 +1368,9 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
       if (!autoReadyRef.current || capturingRef.current || video.paused) return;
       if (video.currentTime === lastTime) return; // no new picture, which isn't the same as a still one
       lastTime = video.currentTime;
-      const canvas = canvasRef.current;
-      const aspect = GUIDE_ASPECTS[guideRef.current] ?? canvas.width / canvas.height;
-      const rect = fitRect(canvas.width, canvas.height, aspect, GUIDE_FRACTION);
-      const part = displayRectToSource(
-        {
-          x: rect.x / canvas.width,
-          y: rect.y / canvas.height,
-          w: rect.w / canvas.width,
-          h: rect.h / canvas.height,
-        },
-        viewRef.current
-      );
       // Where the film's edge showed last time but doesn't now, this may be a table.
       const doubtful = filmWasInView && filmInViewRef.current === false;
-      const signal = shutter.push(readSample(video, part), performance.now(), { doubtful });
+      const signal = shutter.push(sampleGuide(), performance.now(), { doubtful });
       if (signal !== "shoot") {
         setAutoPhase(signal);
         return;
