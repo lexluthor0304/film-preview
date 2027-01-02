@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import NextSteps from "@/components/NextSteps";
 import NegativeConverterCta from "@/components/NegativeConverterCta";
 import SourceList from "@/components/SourceList";
 import { getClusterGuide } from "@/lib/cluster-guides";
@@ -71,7 +72,7 @@ export default function LocalizedClusterGuidePage({ locale, path }) {
 
         <figure className="seo-figure">
           <Image
-            src="/negative-viewer-before-after.png"
+            src="/negative-viewer-before-after.jpg"
             width={1200}
             height={675}
             alt={ui.figureAlt}
@@ -84,7 +85,7 @@ export default function LocalizedClusterGuidePage({ locale, path }) {
             <strong>{guide.lede}</strong>
           </p>
 
-          {guide.converterCta && <NegativeConverterCta {...guide.converterCta} />}
+          {guide.converterCta && <NegativeConverterCta locale={locale} {...guide.converterCta} />}
 
           {guide.sections.map((section) => (
             <section key={section.title}>
@@ -123,6 +124,7 @@ export default function LocalizedClusterGuidePage({ locale, path }) {
           <span>{guide.cta.text}</span>
           <Link href={localizedPath("/", locale)}>{guide.cta.link}</Link>
         </div>
+        <NextSteps locale={locale} placement="guide" />
       </article>
     </>
   );

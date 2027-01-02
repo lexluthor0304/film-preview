@@ -1,5 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import NextSteps from "@/components/NextSteps";
 import SourceList from "@/components/SourceList";
 import {
   buildArticleSchema,
@@ -231,7 +232,7 @@ export default function DigitizeGuide() {
               browser tool{" "}
               <a
                 href="https://negative-converter.tokugai.com/"
-                rel="noopener noreferrer"
+                rel="noopener"
               >
                 Negative Converter
               </a>{" "}
@@ -245,7 +246,7 @@ export default function DigitizeGuide() {
             correct in Lightroom, or drop the JPEG export into{" "}
             <a
               href="https://negative-converter.tokugai.com/"
-              rel="noopener noreferrer"
+              rel="noopener"
             >
               Negative Converter
             </a>{" "}
@@ -331,7 +332,7 @@ export default function DigitizeGuide() {
                     everyday work, drop the camera-scan JPEG into{" "}
                     <a
                       href="https://negative-converter.tokugai.com/"
-                      rel="noopener noreferrer"
+                      rel="noopener"
                     >
                       Negative Converter
                     </a>{" "}
@@ -352,6 +353,7 @@ export default function DigitizeGuide() {
           <span>Want to start with the free option?</span>
           <Link href="/">Open Negative Viewer →</Link>
         </div>
+        <NextSteps placement="guide" />
       </article>
     </>
   );

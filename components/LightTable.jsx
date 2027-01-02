@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Icon from "@/components/Icon";
 import { trackEvent } from "@/lib/analytics";
+import { useThemeColor } from "@/lib/theme-color";
 import { keepScreenAwake } from "@/lib/wake-lock";
 
 // A white panel that grows to fill the screen and keeps it on, to light film
@@ -14,6 +16,7 @@ export default function LightTable({ labels, children }) {
   const litRef = useRef(false);
   const [lit, setLit] = useState(false);
   const [staysOn, setStaysOn] = useState(true);
+  useThemeColor(lit && "#ffffff");
 
   const turnOn = () => {
     litRef.current = true;
@@ -68,7 +71,7 @@ export default function LightTable({ labels, children }) {
       {lit ? (
         <>
           <button ref={buttonRef} type="button" onClick={turnOff} className="light__stop">
-            <span aria-hidden="true">✕</span> {labels.stop}
+            <Icon name="close" size={18} /> {labels.stop}
           </button>
           <p
             key={String(staysOn)}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import NegativeConverterCta from "@/components/NegativeConverterCta";
+import NextSteps from "@/components/NextSteps";
 import { buildFaqPageSchema } from "@/lib/schema";
 import { getPageDates } from "@/lib/page-dates";
 import { buildMetadata } from "@/lib/seo";
@@ -81,13 +81,6 @@ const faqs = [
   },
 ];
 
-const negativeConverterCta = {
-  eyebrow: "Orange-mask removal",
-  title: "Already photographed or scanned your negatives?",
-  text: "Use Negative Converter when you want to work from image files, remove the orange mask, tune exposure, and export finished positives after this quick preview.",
-  linkText: "Open Negative Converter",
-};
-
 export default function FaqPage() {
   return (
     <>
@@ -99,7 +92,7 @@ export default function FaqPage() {
           <span>Last updated {getPageDates("/faq").modified}</span>
         </p>
 
-        <div className="prose" style={{ maxWidth: "72ch" }}>
+        <div className="prose">
           <p>
             Everything we hear most often, with direct, no-fluff answers. New to the
             tool? Start with the <Link href="/how-to-use">how-to-use guide</Link>{" "}
@@ -111,13 +104,13 @@ export default function FaqPage() {
               <p className="faq__a">{a}</p>
             </div>
           ))}
-          <NegativeConverterCta {...negativeConverterCta} />
         </div>
 
         <div className="cta-card">
           <span>Ready to try it?</span>
           <Link href="/">Open the viewer →</Link>
         </div>
+        <NextSteps placement="faq" />
       </article>
     </>
   );

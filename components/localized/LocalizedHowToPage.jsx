@@ -2,6 +2,7 @@ import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import LightPageLink from "@/components/LightPageLink";
 import NegativeViewer from "@/components/NegativeViewer";
+import NextSteps from "@/components/NextSteps";
 import { getDictionary, localizedPath } from "@/lib/i18n";
 import { getLightContent } from "@/lib/light-content";
 import { buildHowToSchema } from "@/lib/schema";
@@ -99,6 +100,7 @@ export default function LocalizedHowToPage({ locale, content }) {
           <span>{content.cta.text}</span>
           <Link href={localizedPath("/faq", locale)}>{content.cta.link}</Link>
         </div>
+        <NextSteps locale={locale} placement="how-to" />
       </article>
     </>
   );

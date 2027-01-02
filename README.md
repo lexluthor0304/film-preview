@@ -57,6 +57,12 @@ npm run build
 - `getUserMedia`
 - Canvas 2D and WebGL image processing
 
+## Design
+
+The interface follows Apple's Human Interface Guidelines and takes its tones from a silver print: paper, black and greys, in the light or dark appearance of the system. The viewer and the large photos are always dark. Two colors have a meaning of their own: amber numbers the frames, like the edge print on film, and red marks what is switched on, like a grease pencil on a contact sheet. Colors, text sizes and spacing are variables at the top of `app/globals.css`.
+
+Links to the Neo Analog Lab shop and to Negative Converter come from `lib/partner-links.js`. It picks the visitor's language and adds UTM parameters to shop links. Clicks are counted as `partner_click`, with the destination and the place of the link.
+
 ## License
 
 MIT

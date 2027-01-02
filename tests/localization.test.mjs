@@ -35,7 +35,8 @@ test('全翻訳言語のビューアー文言が英語版と同じキーで揃�
 
 test('ぼやけたときの説明が全翻訳言語にあり、画面のボタン名と一致する', () => {
   for (const locale of translatedLocales) {
-    const { zoom, adjust } = getDictionary(locale).viewer;
+    const { zoom, adjust: label } = getDictionary(locale).viewer;
+    const adjust = label.replaceAll('\u00AD', ''); // ボタンの幅が足りないときだけ見える改行位置
     const { problems } = getLocalizedPage(locale, 'howTo');
     assert.equal(problems.length, 4, locale);
     assert.ok(problems.some(({ text }) => text.includes(zoom) && text.includes(adjust)), `${locale}: ${zoom} / ${adjust}`);

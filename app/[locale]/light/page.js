@@ -9,9 +9,6 @@ export async function generateMetadata({ params }) {
   return buildMetadata({ title: metaTitle, description: metaDescription, path: "/light", locale });
 }
 
-// Browsers tint their bars with this; dark bars would frame the light.
-export const viewport = { themeColor: "#ffffff" };
-
 export default async function LocalizedLightPage({ params }) {
   return <LightPage locale={await requireTranslatedLocale(params)} />;
 }
