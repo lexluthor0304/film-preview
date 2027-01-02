@@ -368,15 +368,17 @@ option {
   padding-inline: var(--gutter);
 }
 
-/* On the home screen of an iPhone the page reaches up behind the clock, which is
-   always white. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 40;
-  height: env(safe-area-inset-top);
-  background: var(--black);
+/* As an app on the home screen of an iPhone, the page reaches up behind the clock,
+   which is always white. */
+@media (display-mode: standalone) {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 40;
+    height: env(safe-area-inset-top);
+    background: var(--black);
+  }
 }
 .site-header {
   padding-top: env(safe-area-inset-top);
@@ -398,6 +400,9 @@ body::before {
   margin-inline-end: auto;
   font-weight: 600;
   text-decoration: none;
+}
+.site-header__brand svg {
+  flex: none;
 }
 .site-nav {
   display: flex;
@@ -429,7 +434,7 @@ body::before {
 @media (max-width: 960px) {
   .site-header__inner {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(6rem, 1fr);
     column-gap: 0.75rem;
     padding-top: 0.35rem;
   }
