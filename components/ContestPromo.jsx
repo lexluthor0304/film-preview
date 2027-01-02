@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Icon from "@/components/Icon";
 import { siteConfig } from "@/lib/site-config";
 
 // A corner invite rather than a real modal: no backdrop, no focus trap, and the
@@ -70,11 +71,11 @@ export default function ContestPromo({ labels }) {
       </a>
       <button
         type="button"
-        className="contest-promo__close"
+        className="round contest-promo__close"
         onClick={dismiss}
         aria-label={labels.close}
       >
-        ×
+        <Icon name="close" size={20} />
       </button>
     </aside>
   );

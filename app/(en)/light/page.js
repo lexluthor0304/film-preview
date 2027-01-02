@@ -10,9 +10,6 @@ export const metadata = buildMetadata({
   path: "/light",
 });
 
-// Browsers tint their bars with this; dark bars would frame the light.
-export const viewport = { themeColor: "#ffffff" };
-
 export default function EnglishLightPage() {
   return <LightPage />;
 }

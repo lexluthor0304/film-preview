@@ -28,11 +28,15 @@ import {
 } from "@/lib/view-transform";
 import LightPageLink from "@/components/LightPageLink";
 import AdjustSlider from "@/components/AdjustSlider";
+import FilmOnLight from "@/components/FilmOnLight";
+import Icon from "@/components/Icon";
 import PhotoViewer from "@/components/PhotoViewer";
+import Segmented from "@/components/Segmented";
 import ShotImage from "@/components/ShotImage";
 import { defaultLocale, getDictionary } from "@/lib/i18n";
-import { siteConfig } from "@/lib/site-config";
+import { converterUrl } from "@/lib/partner-links";
 import { trackEvent } from "@/lib/analytics";
+import { useThemeColor } from "@/lib/theme-color";
 import { keepScreenAwake } from "@/lib/wake-lock";
 import { makeContactSheet } from "@/lib/contact-sheet";
 import { watchPictures } from "@/lib/new-pictures";
@@ -117,6 +121,24 @@ function applyCpuColor(imageData, luts, filmType) {
   return imageData;
 }
 
+// "Positive (slide)" -> "Positive" with "slide" in small print below it.
+function withNote(text) {
+  const [, name, note] = text.match(/^(.+?)\s*[(（](.+)[)）]$/) ?? [null, text];
+  return [name, note];
+}
+
+// An icon with its name below, like the controls of a camera app.
+function Tool({ icon, className, children, ...button }) {
+  return (
+    <button type="button" className={`tool ${className}`} {...button}>
+      <span className="round">
+        <Icon name={icon} />
+      </span>
+      <span>{children}</span>
+    </button>
+  );
+}
+
 export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const t = labels || getDictionary("en").viewer;
   const videoRef = useRef(null);
@@ -187,6 +209,7 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
   const [sampleSource, setSampleSource] = useState("none"); // "none" | "auto" | "manual"
   const [armSample, setArmSample] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  useThemeColor(isFullscreen && "#0c0d0c");
   const [frozen, setFrozen] = useState(false);
   const [zoomUi, setZoomUi] = useState(1);
   const [mirror, setMirror] = useState(false);
@@ -1091,8 +1114,6 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
       trackEvent("auto_capture_start", { film_type: filmTypeRef.current });
       // The guide shows where the frame has to be, and what will be saved.
       if (guideRef.current === "off") changeGuide("3:2");
-      // Held sideways, the controls would hide part of it. A tap brings them back.
-      if (isFullscreen && window.matchMedia("(max-height: 500px)").matches) setHudHidden(true);
       setAutoPhase("aim");
     }
     setAutoCapture(!autoCapture);
@@ -1523,46 +1544,86 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
             onClick={() => setHudHidden(false)}
             aria-label={t.showControls}
           >
-            ⋯
+            <Icon name="more" />
           </button>
         )}
         {!isCameraOn && (
-          <div className="viewer__placeholder">
-            {problem ? (
-              <p className="viewer__problem" role="alert">{problemText}</p>
-            ) : (
-              <p>{t.placeholder}</p>
-            )}
-            {problem === "in_app" && (
-              <button type="button" onClick={copyPageLink} className="btn btn--primary">
-                {linkCopied ? t.linkCopied : t.copyLink}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={startCamera}
-              disabled={insecureContext || starting}
-              className={`btn viewer__start-button${problem === "in_app" ? "" : " btn--primary"}`}
-            >
-              {starting ? t.startingCamera : t.startCamera}
-            </button>
-            {problem ? (
-              <a
-                href={siteConfig.negativeConverterUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+          <div className={`viewer__placeholder${problem ? " viewer__placeholder--problem" : ""}`}>
+            {!problem && <FilmOnLight />}
+            <div className="viewer__welcome">
+              {problem && (
+                <p className="viewer__problem" role="alert">{problemText}</p>
+              )}
+              {problem === "in_app" && (
+                <button type="button" onClick={copyPageLink} className="btn btn--primary">
+                  {linkCopied ? t.linkCopied : t.copyLink}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={startCamera}
+                disabled={insecureContext || starting}
+                className={`btn viewer__start-button${problem === "in_app" ? "" : " btn--primary"}`}
               >
-                {t.convertPhotos}
-              </a>
-            ) : (
-              <>
-                <p className="viewer__placeholder-sub">{t.placeholderSub}</p>
-                {!starting && <LightPageLink locale={locale}>{t.lightLink}</LightPageLink>}
-              </>
-            )}
+                {starting ? t.startingCamera : t.startCamera}
+              </button>
+              {problem ? (
+                <a
+                  href={converterUrl(locale)}
+                  target="_blank"
+                  rel="noopener"
+                  data-placement="camera-problem"
+                >
+                  {t.convertPhotos}
+                </a>
+              ) : (
+                <>
+                  <p className="viewer__placeholder-sub">{t.placeholderSub}</p>
+                  {!starting && <LightPageLink locale={locale}>{t.lightLink}</LightPageLink>}
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>
+      {!armSample && (isCameraOn || isFullscreen) && !(isFullscreen && hudHidden) && (
+        <div className="viewer__corners">
+          {isCameraOn && (
+            <button
+              type="button"
+              onClick={stopCamera}
+              className="round viewer__stop-button"
+              title={t.stopCamera}
+              aria-label={t.stopCamera}
+            >
+              <Icon name="close" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => (isFullscreen ? exitFullscreenPreview() : enterFullscreenPreview())}
+            className="round viewer__fullscreen-button"
+            title={isFullscreen ? t.exitFullscreen : t.fullscreen}
+            aria-label={isFullscreen ? t.exitFullscreen : t.fullscreen}
+          >
+            <Icon name={isFullscreen ? "collapse" : "expand"} />
+          </button>
+        </div>
+      )}
+      {showNegativeControls && !armSample && !showAutoHint && !(isFullscreen && hudHidden) && (
+        <div className="viewer__status">
+          <p role="status">
+            {bwHint ? t.bwFilmHint : statusLabel}
+            {calibrationMessage && <span className="viewer__status-detail">{t[`sampleError_${calibrationMessage}`]}</span>}
+            {isCorrected && !calibrating && !searching && <span className="viewer__status-detail viewer__status-detail--camera">{cameraLocked ? t.cameraColorLocked : t.cameraColorAuto}</span>}
+          </p>
+          {bwHint && (
+            <button type="button" className="btn btn--small" onClick={() => changeFilmType("bw")}>
+              {t.switchToBw}
+            </button>
+          )}
+        </div>
+      )}
       <div
         className={`viewer__hud${
           isFullscreen && hudHidden ? " viewer__hud--hidden" : ""
@@ -1574,91 +1635,60 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
             <button type="button" className="btn" onClick={cancelSample}>{t.cancelCalibration}</button>
             <button type="button" className="btn btn--primary" disabled={!pendingSample} aria-describedby="sample-feedback" onClick={confirmSample}>{t.useSample}</button>
           </div>
-        ) : <div className="viewer__controls">
-          {isCameraOn && (
-            <button type="button" onClick={stopCamera} className="btn viewer__stop-button">
-              {t.stopCamera}
-            </button>
-          )}
-          {showNegativeControls && (
-            <button
-              type="button"
-              onClick={toggleSample}
-              className={`btn viewer__sample-button${
-                armSample ? " btn--primary" : ""
-              }`}
-              aria-pressed={armSample}
-            >
-              {calibrating ? t.cancelCalibration : t.calibrate}
-            </button>
-          )}
-          {isCameraOn && (
-            <button
-              type="button"
-              onClick={toggleFreeze}
-              disabled={calibrating}
-              className={`btn viewer__freeze-button${frozen ? " btn--primary" : ""}`}
-              aria-pressed={frozen}
-            >
-              {frozen ? t.resume : t.freeze}
-            </button>
-          )}
-          {isCameraOn && (
-            <button
-              type="button"
-              onClick={() => captureShot("manual")}
-              disabled={capturing || calibrating || armSample}
-              className="btn viewer__capture-button"
-            >
-              {t.capture}
-            </button>
-          )}
-          {isCameraOn && (
-            <button
-              type="button"
-              onClick={toggleAutoCapture}
-              className={`btn viewer__auto-button${autoCapture ? " btn--primary" : ""}`}
-              aria-pressed={autoCapture}
-            >
-              {t.autoCapture}
-            </button>
-          )}
-          <a
-            className="btn viewer__converter-link"
-            href={siteConfig.negativeConverterUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t.openConverterAria}
-          >
-            {t.openConverter}
-          </a>
-          {isCameraOn && (
-            <button
-              type="button"
-              onClick={() => setPanelOpen((v) => !v)}
-              disabled={calibrating}
-              className={`btn viewer__adjust-button${panelOpen ? " btn--primary" : ""}`}
-              aria-expanded={panelOpen}
-            >
-              {t.adjust}
-            </button>
-          )}
-          {(isCameraOn || isFullscreen) && (
-            <button
-              type="button"
-              onClick={() =>
-                isFullscreen ? exitFullscreenPreview() : enterFullscreenPreview()
-              }
-              className="btn viewer__fullscreen-button"
-              aria-pressed={isFullscreen}
-            >
-              {isFullscreen ? t.exitFullscreen : t.fullscreen}
-            </button>
-          )}
-        </div>}
+        ) : (
+          isCameraOn && (
+            <div className="viewer__controls">
+              {showNegativeControls && (
+                <Tool
+                  icon={calibrating ? "close" : "dropper"}
+                  className="viewer__sample-button"
+                  onClick={toggleSample}
+                >
+                  {calibrating ? t.cancelCalibration : t.calibrate}
+                </Tool>
+              )}
+              <Tool
+                icon={frozen ? "play" : "pause"}
+                className="viewer__freeze-button"
+                onClick={toggleFreeze}
+                disabled={calibrating}
+                aria-pressed={frozen}
+              >
+                {frozen ? t.resume : t.freeze}
+              </Tool>
+              <button
+                type="button"
+                onClick={() => captureShot("manual")}
+                disabled={capturing || calibrating}
+                className="viewer__capture-button"
+                title={t.capture}
+              >
+                <span className="visually-hidden">{t.capture}</span>
+              </button>
+              <Tool
+                icon="auto"
+                className="viewer__auto-button"
+                onClick={toggleAutoCapture}
+                aria-pressed={autoCapture}
+              >
+                {t.autoCapture}
+              </Tool>
+              <Tool
+                icon="adjust"
+                className="viewer__adjust-button"
+                onClick={() => setPanelOpen((v) => !v)}
+                disabled={calibrating}
+                aria-expanded={panelOpen}
+              >
+                {t.adjust}
+              </Tool>
+            </div>
+          )
+        )}
         {isCameraOn && panelOpen && (
           <div className="viewer__panel" ref={panelRef}>
             <AdjustSlider
+              tones
               label={t.brightness}
               value={ev}
               initial={0}
@@ -1696,71 +1726,71 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
               step={0.1}
               aria-label={t.zoomAria}
             />
-            <label className="viewer__field">
-              <span>{t.filmType}</span>
-              <select
-                value={filmType}
-                onChange={(e) => changeFilmType(e.target.value)}
-              >
-                <option value="color">{t.filmColor}</option>
-                <option value="bw">{t.filmBw}</option>
-                <option value="positive">{t.filmPositive}</option>
-              </select>
-            </label>
-            <label className="viewer__field">
-              <span>{t.frameGuide}</span>
-              <select value={guide} onChange={(e) => changeGuide(e.target.value)}>
-                <option value="off">{t.guideOff}</option>
-                <option value="3:2">3:2 · 135</option>
-                <option value="1:1">1:1 · 6×6</option>
-                <option value="4:3">4:3 · 6×4.5</option>
-                <option value="5:4">5:4 · 4×5</option>
-              </select>
-            </label>
-            <button type="button" onClick={rotateView} className="btn btn--small">
-              ⟳ {t.rotate}
-            </button>
-            <button
-              type="button"
-              onClick={toggleMirror}
-              className={`btn btn--small${mirror ? " btn--primary" : ""}`}
-              aria-pressed={mirror}
-            >
-              ⇄ {t.mirror}
-            </button>
-            {showNegativeControls && (
-              <button
-                type="button"
-                className="btn btn--small"
-                disabled={calibrating || frozen}
-                onClick={() => {
-                  setPanelOpen(false);
-                  dropBase();
-                  startTracking();
-                }}
-              >
-                {t.findBaseAgain}
+            <Segmented
+              label={t.filmType}
+              value={filmType}
+              onChange={changeFilmType}
+              options={[
+                ["color", ...withNote(t.filmColor)],
+                ["bw", ...withNote(t.filmBw)],
+                ["positive", ...withNote(t.filmPositive)],
+              ]}
+            />
+            <Segmented
+              label={t.frameGuide}
+              value={guide}
+              onChange={changeGuide}
+              options={[
+                ["off", t.guideOff],
+                ["3:2", "135", "3:2"],
+                ["1:1", "6×6", "1:1"],
+                ["4:3", "6×4.5", "4:3"],
+                ["5:4", "4×5", "5:4"],
+              ]}
+            />
+            <Segmented
+              label={t.photoFormat}
+              value={format}
+              onChange={changeFormat}
+              options={[
+                ["jpeg", "JPEG"],
+                ["png", ...withNote(t.formatPng)],
+              ]}
+            />
+            <div className="viewer__panel-buttons">
+              <button type="button" onClick={rotateView} className="btn">
+                <Icon name="rotate" size={20} /> {t.rotate}
               </button>
-            )}
-            {showNegativeControls && isCorrected && (
-              <button
-                type="button"
-                onClick={() => {
-                  resetCorrection();
-                  releaseCameraColor();
-                }}
-                className="btn btn--small"
-              >
-                {t.resetColorCast}
+              <button type="button" onClick={toggleMirror} className="btn" aria-pressed={mirror}>
+                <Icon name="mirror" size={20} /> {t.mirror}
               </button>
-            )}
-            <label className="viewer__field">
-              <span>{t.photoFormat}</span>
-              <select value={format} onChange={(e) => changeFormat(e.target.value)}>
-                <option value="jpeg">JPEG</option>
-                <option value="png">{t.formatPng}</option>
-              </select>
-            </label>
+              {showNegativeControls && (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={calibrating || frozen}
+                  onClick={() => {
+                    setPanelOpen(false);
+                    dropBase();
+                    startTracking();
+                  }}
+                >
+                  {t.findBaseAgain}
+                </button>
+              )}
+              {showNegativeControls && isCorrected && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    resetCorrection();
+                    releaseCameraColor();
+                  }}
+                >
+                  {t.resetColorCast}
+                </button>
+              )}
+            </div>
           </div>
         )}
         {undoBar}
@@ -1817,57 +1847,12 @@ export default function NegativeViewer({ labels, locale = defaultLocale }) {
                       {shot.number}
                     </span>
                   </button>
-                  <div className="viewer__shot-actions">
-                    <button
-                      type="button"
-                      onClick={() => downloadShot(shot)}
-                      className="btn btn--small"
-                      title={t.savePhoto}
-                      aria-label={t.savePhoto}
-                    >
-                      ↓
-                    </button>
-                    {canShareFiles && (
-                      <button
-                        type="button"
-                        onClick={() => shareShot(shot)}
-                        className="btn btn--small"
-                        title={t.share}
-                        aria-label={t.share}
-                      >
-                        ↗
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => removeShots([shot])}
-                      className="btn btn--small"
-                      title={t.deleteShot}
-                      aria-label={t.deleteShot}
-                    >
-                      ✕
-                    </button>
-                  </div>
                 </figure>
               ))}
             </div>
           </div>
         )}
       </div>
-      {showNegativeControls && !armSample && !showAutoHint && !(isFullscreen && hudHidden) && (
-        <div className="viewer__status">
-          <p role="status">
-            {bwHint ? t.bwFilmHint : statusLabel}
-            {calibrationMessage && <span className="viewer__status-detail">{t[`sampleError_${calibrationMessage}`]}</span>}
-            {isCorrected && !calibrating && !searching && <span className="viewer__status-detail">{cameraLocked ? t.cameraColorLocked : t.cameraColorAuto}</span>}
-          </p>
-          {bwHint && (
-            <button type="button" className="btn btn--small" onClick={() => changeFilmType("bw")}>
-              {t.switchToBw}
-            </button>
-          )}
-        </div>
-      )}
       {sheet && (
         <PhotoViewer
           shots={[sheet]}

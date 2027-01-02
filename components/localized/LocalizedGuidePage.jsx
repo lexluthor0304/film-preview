@@ -1,5 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import NextSteps from "@/components/NextSteps";
 import SourceList from "@/components/SourceList";
 import { getDictionary, localizedPath } from "@/lib/i18n";
 import {
@@ -116,6 +117,7 @@ export default function LocalizedGuidePage({ locale, content, path }) {
           <span>{content.cta.text}</span>
           <Link href={localizedPath("/", locale)}>{content.cta.link}</Link>
         </div>
+        <NextSteps locale={locale} placement="guide" />
       </article>
     </>
   );

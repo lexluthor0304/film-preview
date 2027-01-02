@@ -3,6 +3,7 @@ import JsonLd from "@/components/JsonLd";
 import { buildAboutPageSchema } from "@/lib/schema";
 import { getPageDates } from "@/lib/page-dates";
 import { buildMetadata } from "@/lib/seo";
+import { shopUrl } from "@/lib/partner-links";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata = buildMetadata({
@@ -24,7 +25,7 @@ export default function AboutPage() {
           <span>Last updated {getPageDates("/about").modified}</span>
         </p>
 
-        <div className="prose" style={{ maxWidth: "72ch" }}>
+        <div className="prose">
           <h2>Why this exists</h2>
           <p>
             Most people who own film negatives don't own a film scanner. Dedicated
@@ -118,14 +119,14 @@ export default function AboutPage() {
             </a>{" "}
             ({siteConfig.publisher.legalName}) in Tokyo, which runs a darkroom that
             develops and scans film by hand and an{" "}
-            <a href={siteConfig.publisher.shopUrl} rel="noopener noreferrer">
+            <a href={shopUrl("en", "", "about")} rel="noopener">
               online shop
             </a>{" "}
             for film, chemistry, and darkroom gear.
           </p>
           <p>
             The same team makes{" "}
-            <a href={siteConfig.negativeConverterUrl} rel="noopener noreferrer">
+            <a href={siteConfig.negativeConverterUrl} rel="noopener">
               Negative Converter
             </a>{" "}
             for saved negative files and{" "}
@@ -144,7 +145,7 @@ export default function AboutPage() {
               Continued integration with{" "}
               <a
                 href={siteConfig.negativeConverterUrl}
-                rel="noopener noreferrer"
+                rel="noopener"
                 target="_blank"
               >
                 Negative Converter

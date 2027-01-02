@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import JsonLd from "@/components/JsonLd";
+import NextSteps from "@/components/NextSteps";
 import NegativeConverterCta from "@/components/NegativeConverterCta";
 import SourceList from "@/components/SourceList";
 import { buildArticleSchema, buildFaqPageSchema } from "@/lib/schema";
@@ -57,10 +58,10 @@ export default function ClusterGuidePage({ guide, path }) {
 
         <figure className="seo-figure">
           <Image
-            src="/negative-viewer-before-after.png"
+            src="/negative-viewer-before-after.jpg"
             width={1200}
             height={675}
-            alt="A generated before and after comparison showing a film negative inverted into a positive preview"
+            alt="One frame of 35mm film, half as the orange negative and half as the finished photo of a yellow Tokyo taxi"
           />
           <figcaption>
             Browser preview is best for fast selection; final scans still need a
@@ -109,6 +110,7 @@ export default function ClusterGuidePage({ guide, path }) {
           <span>Want to check a real negative now?</span>
           <Link href="/">Open Negative Viewer</Link>
         </div>
+        <NextSteps placement="guide" />
       </article>
     </>
   );

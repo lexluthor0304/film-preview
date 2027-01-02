@@ -4,6 +4,16 @@ const size = { width: 1200, height: 630 };
 
 export const dynamic = "force-static";
 
+function SprocketHoles() {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", padding: "0 21px" }}>
+      {Array.from({ length: 19 }, (_, index) => (
+        <div key={index} style={{ width: 36, height: 26, borderRadius: 7, background: "#f1f2ee" }} />
+      ))}
+    </div>
+  );
+}
+
 export function GET() {
   return new ImageResponse(
     (
@@ -14,91 +24,32 @@ export function GET() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background:
-            "linear-gradient(135deg, #1a1a1a 0%, #2a1810 60%, #c1432b 120%)",
-          color: "#faf8f4",
-          padding: "70px 80px",
+          padding: "26px 0",
+          background: "#0c0d0c",
+          color: "#f1f2ee",
           fontFamily: "system-ui, sans-serif",
         }}
       >
+        <SprocketHoles />
         <div
           style={{
             display: "flex",
-            alignItems: "center",
-            gap: 18,
-            fontSize: 28,
-            opacity: 0.9,
+            flexDirection: "column",
+            gap: 28,
+            padding: "0 72px",
           }}
         >
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              background: "#faf8f4",
-              color: "#1a1a1a",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 28,
-              fontWeight: 700,
-            }}
-          >
-            ◐
-          </div>
-          <span style={{ letterSpacing: "0.04em" }}>
-            negativeviewer.tokugai.com
-          </span>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div
-            style={{
-              fontSize: 24,
-              textTransform: "uppercase",
-              letterSpacing: "0.16em",
-              color: "#f0d8b0",
-              opacity: 0.85,
-            }}
-          >
+          <div style={{ display: "flex", fontSize: 30, color: "#f5b335" }}>
             Free · Browser-based · No upload
           </div>
-          <div
-            style={{
-              fontSize: 78,
-              lineHeight: 1.1,
-              fontWeight: 700,
-              letterSpacing: "-0.01em",
-              maxWidth: 1000,
-            }}
-          >
-            Online film negative viewer that turns negatives into positives in
-            real time.
+          <div style={{ fontSize: 76, lineHeight: 1.12, letterSpacing: "-0.015em", maxWidth: 1000 }}>
+            Online film negative viewer that turns negatives into positives in real time
+          </div>
+          <div style={{ display: "flex", fontSize: 30, color: "#b9bcb6" }}>
+            35mm · 120 · 4×5 — straight from your camera
           </div>
         </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-            fontSize: 26,
-          }}
-        >
-          <span style={{ opacity: 0.85 }}>
-            35mm · 120 · 4×5 — straight from your camera
-          </span>
-          <span
-            style={{
-              padding: "12px 22px",
-              border: "2px solid #faf8f4",
-              borderRadius: 999,
-              fontWeight: 600,
-            }}
-          >
-            Open the viewer →
-          </span>
-        </div>
+        <SprocketHoles />
       </div>
     ),
     size

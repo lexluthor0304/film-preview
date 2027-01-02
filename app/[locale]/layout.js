@@ -30,7 +30,7 @@ export async function generateMetadata({ params }) {
     }),
     icons: {
       icon: "/favicon.ico",
-      apple: "/logo192.png",
+      apple: "/apple-touch-icon.png",
     },
     manifest: localizedPath("/manifest.webmanifest", locale),
   };

@@ -2,6 +2,7 @@ import { SerwistProvider } from "@serwist/next/react";
 import AdSense from "@/components/AdSense";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import JsonLd from "@/components/JsonLd";
+import OutboundClicks from "@/components/OutboundClicks";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { getDictionary, getLocaleDir } from "@/lib/i18n";
@@ -9,7 +10,10 @@ import { buildOrganizationSchema, buildWebsiteSchema } from "@/lib/schema";
 import { siteConfig } from "@/lib/site-config";
 
 export const viewport = {
-  themeColor: "#1a1a1a",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f100f" },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -27,8 +31,7 @@ export default function AppShell({ children, locale }) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content={siteConfig.name} />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <link rel="apple-touch-icon" href="/logo192.png" />
-        <link rel="apple-touch-icon" sizes="512x512" href="/logo512.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
         <JsonLd data={buildOrganizationSchema()} />
         <JsonLd data={buildWebsiteSchema(locale)} />
@@ -40,6 +43,7 @@ export default function AppShell({ children, locale }) {
           <SiteFooter locale={locale} />
         </SerwistProvider>
 
+        <OutboundClicks />
         {gaTrackingId && <GoogleAnalytics trackingId={gaTrackingId} />}
 
         {adsenseClient && <AdSense client={adsenseClient} />}

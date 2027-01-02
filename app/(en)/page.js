@@ -4,7 +4,7 @@ import NegativeViewer from "@/components/NegativeViewer";
 import ContestPromo from "@/components/ContestPromo";
 import JsonLd from "@/components/JsonLd";
 import LightPageLink from "@/components/LightPageLink";
-import NegativeConverterCta from "@/components/NegativeConverterCta";
+import NextSteps from "@/components/NextSteps";
 import { getDictionary } from "@/lib/i18n";
 import {
   buildFaqPageSchema,
@@ -43,13 +43,6 @@ const homeFaqs = [
   },
 ];
 
-const negativeConverterCta = {
-  eyebrow: "Orange-mask removal",
-  title: "Need to convert saved negative files?",
-  text: "Use Negative Converter for photographed or scanned negatives when you want orange-mask correction, exposure control, and finished positive exports.",
-  linkText: "Open Negative Converter",
-};
-
 const featureList = [
   "Real-time negative-to-positive conversion",
   "Automatic orange-mask correction from the film edge",
@@ -87,7 +80,7 @@ export default function HomePage() {
           <Link href="/how-to-use">30-second how-to guide</Link> or jump to the{" "}
           <Link href="/faq">FAQ</Link>.
         </p>
-        <NegativeConverterCta {...negativeConverterCta} />
+        <NextSteps placement="home" />
       </section>
 
       <section className="section section--alt">
@@ -112,15 +105,15 @@ export default function HomePage() {
           </div>
           <figure className="seo-figure">
             <Image
-              src="/negative-viewer-before-after.png"
+              src="/negative-viewer-before-after.jpg"
               width={1200}
               height={675}
-              alt="A generated before and after comparison showing a film negative inverted into a positive preview"
+              alt="One frame of 35mm film, half as the orange negative and half as the finished photo of a yellow Tokyo taxi"
               loading="lazy"
             />
             <figcaption>
-              Generated sample: the left side approximates a color negative, and the
-              right side shows the positive preview a browser inverter produces.
+              The same frame twice: on the left as it is on the film, on the right as
+              a photo.
             </figcaption>
           </figure>
         </div>
@@ -182,7 +175,7 @@ export default function HomePage() {
       <section className="section section--alt">
         <div className="container">
           <h2>Use it in three steps</h2>
-          <ol className="steps prose" style={{ maxWidth: "72ch" }}>
+          <ol className="steps prose">
             <li>
               <h3>Set up a backlight</h3>
               <p>
@@ -222,7 +215,7 @@ export default function HomePage() {
       <section className="section">
         <div className="container">
           <h2>Frequently asked questions</h2>
-          <div className="prose" style={{ maxWidth: "72ch" }}>
+          <div className="prose">
             {homeFaqs.map(({ q, a }) => (
               <div className="faq__item" key={q}>
                 <h3 className="faq__q">{q}</h3>

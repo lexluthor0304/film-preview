@@ -1,6 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import NegativeConverterCta from "@/components/NegativeConverterCta";
+import NextSteps from "@/components/NextSteps";
 import { getDictionary, localizedPath } from "@/lib/i18n";
 import { buildFaqPageSchema } from "@/lib/schema";
 import { getPageDates } from "@/lib/page-dates";
@@ -20,7 +20,7 @@ export default function LocalizedFaqPage({ locale, content }) {
           <span>{dates.modified}</span>
         </p>
 
-        <div className="prose" style={{ maxWidth: "72ch" }}>
+        <div className="prose">
           <p>
             {content.intro}{" "}
             <Link href={localizedPath("/how-to-use", locale)}>
@@ -34,15 +34,13 @@ export default function LocalizedFaqPage({ locale, content }) {
               <p className="faq__a">{a}</p>
             </div>
           ))}
-          {content.negativeConverterCta && (
-            <NegativeConverterCta {...content.negativeConverterCta} />
-          )}
         </div>
 
         <div className="cta-card">
           <span>{content.ctaText}</span>
           <Link href={localizedPath("/", locale)}>{content.ctaLink}</Link>
         </div>
+        <NextSteps locale={locale} placement="faq" />
       </article>
     </>
   );

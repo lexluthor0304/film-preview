@@ -1,8 +1,19 @@
 import { useRef } from "react";
+import Icon from "@/components/Icon";
 
 // A slider of the adjustment panel. Once it has been moved, its value becomes a
-// button that takes it back to where it started.
-export default function AdjustSlider({ label, value, initial, text, resetLabel, onChange, ...range }) {
+// button that takes it back to where it started. With `tones` its track is a step
+// wedge, the grey scale that exposures are judged by in the darkroom.
+export default function AdjustSlider({
+  label,
+  value,
+  initial,
+  text,
+  resetLabel,
+  onChange,
+  tones = false,
+  ...range
+}) {
   const inputRef = useRef(null);
   const reset = () => {
     onChange(initial);
@@ -10,7 +21,7 @@ export default function AdjustSlider({ label, value, initial, text, resetLabel, 
   };
 
   return (
-    <div className="viewer__slider">
+    <div className={`viewer__slider${tones ? " viewer__slider--tones" : ""}`}>
       <label>
         <span>{label}</span>
         <input
@@ -18,6 +29,7 @@ export default function AdjustSlider({ label, value, initial, text, resetLabel, 
           type="range"
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
+          style={{ "--at": `${((value - range.min) / (range.max - range.min)) * 100}%` }}
           {...range}
         />
       </label>
@@ -31,7 +43,7 @@ export default function AdjustSlider({ label, value, initial, text, resetLabel, 
           title={`${resetLabel}: ${label}`}
           aria-label={`${resetLabel}: ${label} ${text}`}
         >
-          {text} <span aria-hidden="true">↺</span>
+          {text} <Icon name="reset" size={14} />
         </button>
       )}
     </div>

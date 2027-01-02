@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Icon from "@/components/Icon";
 import ShotImage from "@/components/ShotImage";
 import { partAt, scrollFor, zoomLevels } from "@/lib/photo-zoom";
+import { useThemeColor } from "@/lib/theme-color";
 
 const TAP_SLOP_PX = 8;
 const DOUBLE_TAP_MS = 350;
@@ -73,6 +75,7 @@ export default function PhotoViewer({
   onClose,
   children,
 }) {
+  useThemeColor("#000000");
   const dialogRef = useRef(null);
   const trackRef = useRef(null);
   const dragRef = useRef({});
@@ -209,22 +212,22 @@ export default function PhotoViewer({
         </p>
         <button
           type="button"
-          className="photo__button photo__zoom"
+          className="round photo__zoom"
           onClick={toggleZoomInMiddle}
           title={labels.zoom}
           aria-label={labels.zoom}
           aria-pressed={enlarged}
         >
-          {enlarged ? "−" : "+"}
+          <Icon name={enlarged ? "zoomOut" : "zoomIn"} />
         </button>
         <button
           type="button"
-          className="photo__button"
+          className="round"
           onClick={onClose}
           title={labels.closePhoto}
           aria-label={labels.closePhoto}
         >
-          ✕
+          <Icon name="close" />
         </button>
       </div>
       <div className="photo__stage">
@@ -253,23 +256,23 @@ export default function PhotoViewer({
           <>
             <button
               type="button"
-              className="photo__button photo__step photo__step--previous"
+              className="round photo__step photo__step--previous"
               onClick={() => step(-1)}
               disabled={index === 0}
               title={labels.previousPhoto}
               aria-label={labels.previousPhoto}
             >
-              ‹
+              <Icon name="previous" />
             </button>
             <button
               type="button"
-              className="photo__button photo__step photo__step--next"
+              className="round photo__step photo__step--next"
               onClick={() => step(1)}
               disabled={index === shots.length - 1}
               title={labels.nextPhoto}
               aria-label={labels.nextPhoto}
             >
-              ›
+              <Icon name="next" />
             </button>
           </>
         )}
@@ -277,16 +280,16 @@ export default function PhotoViewer({
       </div>
       <div className="photo__actions">
         <button type="button" className="btn btn--primary" onClick={() => onSave(shot)}>
-          {labels.savePhoto}
+          <Icon name="save" size={20} /> {labels.savePhoto}
         </button>
         {canShare && (
           <button type="button" className="btn" onClick={() => onShare(shot)}>
-            {labels.share}
+            <Icon name="share" size={20} /> {labels.share}
           </button>
         )}
         {onRemove && (
           <button type="button" className="btn" onClick={() => onRemove(shot)}>
-            {labels.deleteShot}
+            <Icon name="trash" size={20} /> {labels.deleteShot}
           </button>
         )}
       </div>

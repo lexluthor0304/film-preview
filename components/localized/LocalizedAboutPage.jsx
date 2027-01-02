@@ -3,6 +3,7 @@ import JsonLd from "@/components/JsonLd";
 import { localizedPath } from "@/lib/i18n";
 import { buildAboutPageSchema } from "@/lib/schema";
 import { getPageDates } from "@/lib/page-dates";
+import { localizedPartnerUrl } from "@/lib/partner-links";
 import { siteConfig } from "@/lib/site-config";
 
 export default function LocalizedAboutPage({ locale, content }) {
@@ -18,7 +19,7 @@ export default function LocalizedAboutPage({ locale, content }) {
           <span>{dates.modified}</span>
         </p>
 
-        <div className="prose" style={{ maxWidth: "72ch" }}>
+        <div className="prose">
           {content.sections.map((section) => (
             <section key={section.title}>
               <h2>{section.title}</h2>
@@ -36,7 +37,7 @@ export default function LocalizedAboutPage({ locale, content }) {
                 <ul>
                   {section.links.map((link) => (
                     <li key={link.href}>
-                      <a href={link.href} rel="noopener noreferrer">
+                      <a href={localizedPartnerUrl(link.href, locale, "about")} rel="noopener">
                         {link.label}
                       </a>
                     </li>

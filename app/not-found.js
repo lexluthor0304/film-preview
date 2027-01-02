@@ -44,15 +44,28 @@ export default function NotFound() {
         display: "grid",
         placeItems: "center",
         padding: "2rem",
-        background: "#faf8f4",
-        color: "#1a1a1a",
+        background: "#f3f4f2",
+        color: "#141514",
         fontFamily:
           "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
       }}
     >
       <section style={{ maxWidth: "40rem" }}>
-        <p style={{ fontSize: "0.875rem", textTransform: "uppercase" }}>404</p>
-        <h1 style={{ fontSize: "clamp(2rem, 6vw, 4rem)", margin: "0 0 1rem" }}>
+        {/* Numbered like a frame on film. */}
+        <p
+          style={{
+            display: "inline-block",
+            margin: "0 0 1rem",
+            padding: "0.25rem 0.6rem",
+            borderRadius: 3,
+            background: "#0c0d0c",
+            color: "#f5b335",
+            fontFamily: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+          }}
+        >
+          404
+        </p>
+        <h1 style={{ fontSize: "clamp(2rem, 6vw, 3rem)", fontWeight: 500, margin: "0 0 1rem" }}>
           Page not found
         </h1>
         <p style={{ fontSize: "1.125rem", lineHeight: 1.6 }}>
@@ -60,7 +73,17 @@ export default function NotFound() {
           browser tool or one of the film negative guides.
         </p>
         <p style={{ marginTop: "1.5rem" }}>
-          <Link href="/" style={{ color: "#a83420", fontWeight: 700 }}>
+          <Link
+            href="/"
+            style={{
+              display: "inline-block",
+              padding: "0.75rem 1.4rem",
+              borderRadius: 999,
+              background: "#141514",
+              color: "#f3f4f2",
+              textDecoration: "none",
+            }}
+          >
             Open Negative Viewer
           </Link>
         </p>

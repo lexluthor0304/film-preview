@@ -6,6 +6,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The picture of links that were shared before January 2027.
+  redirects: async () => [
+    {
+      source: "/negative-viewer-before-after.png",
+      destination: "/negative-viewer-before-after.jpg",
+      permanent: true,
+    },
+  ],
   reactStrictMode: true,
   poweredByHeader: false,
   trailingSlash: false,

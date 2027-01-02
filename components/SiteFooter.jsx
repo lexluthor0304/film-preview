@@ -1,11 +1,12 @@
 import Link from "next/link";
 import LightPageLink from "@/components/LightPageLink";
 import { defaultLocale, getDictionary, localizedPath } from "@/lib/i18n";
+import { converterUrl, shopUrl } from "@/lib/partner-links";
 import { siteConfig } from "@/lib/site-config";
 
 export default function SiteFooter({ locale = defaultLocale }) {
   const year = new Date().getFullYear();
-  const { footer } = getDictionary(locale);
+  const { footer, nav } = getDictionary(locale);
 
   return (
     <footer className="site-footer">
@@ -33,15 +34,21 @@ export default function SiteFooter({ locale = defaultLocale }) {
             <li><Link href={localizedPath("/guides/film-vs-digital", locale)}>{footer.filmVsDigital}</Link></li>
           </ul>
         </div>
-        <div className="site-footer__col">
-          <h2>{footer.about}</h2>
+        <div className="site-footer__col" data-placement="footer">
+          <h2>{siteConfig.publisher.name}</h2>
           <ul>
-            <li><Link href={localizedPath("/about", locale)}>{footer.aboutSite}</Link></li>
             <li>
-              <a href={siteConfig.publisher.url} rel="noopener noreferrer">
-                {siteConfig.publisher.name}
+              <a href={shopUrl(locale, "", "footer")} rel="noopener">{nav.shop}</a>
+            </li>
+            <li>
+              <a href={shopUrl(locale, "/processing", "footer")} rel="noopener">
+                {footer.developing}
               </a>
             </li>
+            <li>
+              <a href={converterUrl(locale)} rel="noopener">Negative Converter</a>
+            </li>
+            <li><Link href={localizedPath("/about", locale)}>{footer.aboutSite}</Link></li>
           </ul>
         </div>
       </div>
@@ -50,7 +57,11 @@ export default function SiteFooter({ locale = defaultLocale }) {
         <a href={siteConfig.author.url} rel="noopener noreferrer">
           {siteConfig.author.name}
         </a>{" "}
-        {footer.at} {siteConfig.publisher.name}.
+        {footer.at}{" "}
+        <a href={siteConfig.publisher.url} rel="noopener noreferrer">
+          {siteConfig.publisher.name}
+        </a>
+        .
       </div>
     </footer>
   );

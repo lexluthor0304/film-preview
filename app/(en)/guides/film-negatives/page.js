@@ -1,5 +1,6 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
+import NextSteps from "@/components/NextSteps";
 import SourceList from "@/components/SourceList";
 import {
   buildArticleSchema,
@@ -341,6 +342,7 @@ export default function FilmNegativesGuide() {
           <span>Try it on your own negatives:</span>
           <Link href="/">Open the viewer →</Link>
         </div>
+        <NextSteps placement="guide" />
       </article>
     </>
   );

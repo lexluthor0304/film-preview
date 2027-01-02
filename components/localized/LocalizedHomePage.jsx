@@ -3,7 +3,7 @@ import Image from "next/image";
 import ContestPromo from "@/components/ContestPromo";
 import JsonLd from "@/components/JsonLd";
 import LightPageLink from "@/components/LightPageLink";
-import NegativeConverterCta from "@/components/NegativeConverterCta";
+import NextSteps from "@/components/NextSteps";
 import NegativeViewer from "@/components/NegativeViewer";
 import { clusterGuidePaths } from "@/lib/cluster-guides";
 import { getDictionary, localizedPath } from "@/lib/i18n";
@@ -48,9 +48,7 @@ export default function LocalizedHomePage({ locale, content }) {
           <Link href={localizedPath("/faq", locale)}>{content.afterLede.faq}</Link>
           {content.afterLede.after}
         </p>
-        {content.negativeConverterCta && (
-          <NegativeConverterCta {...content.negativeConverterCta} />
-        )}
+        <NextSteps locale={locale} placement="home" />
       </section>
 
       <section className="section section--alt">
@@ -63,7 +61,7 @@ export default function LocalizedHomePage({ locale, content }) {
           </div>
           <figure className="seo-figure">
             <Image
-              src="/negative-viewer-before-after.png"
+              src="/negative-viewer-before-after.jpg"
               width={1200}
               height={675}
               alt={content.title}
@@ -90,7 +88,7 @@ export default function LocalizedHomePage({ locale, content }) {
       <section className="section section--alt">
         <div className="container">
           <h2>{content.stepsTitle}</h2>
-          <ol className="steps prose" style={{ maxWidth: "72ch" }}>
+          <ol className="steps prose">
             {content.steps.map((step, index) => (
               <li key={step.title}>
                 <h3>{step.title}</h3>
@@ -116,7 +114,7 @@ export default function LocalizedHomePage({ locale, content }) {
       <section className="section">
         <div className="container">
           <h2>{content.faqTitle}</h2>
-          <div className="prose" style={{ maxWidth: "72ch" }}>
+          <div className="prose">
             {content.faqs.map(({ q, a }) => (
               <div className="faq__item" key={q}>
                 <h3 className="faq__q">{q}</h3>

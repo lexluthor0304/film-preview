@@ -1,6 +1,7 @@
 import Link from "next/link";
 import NegativeViewer from "@/components/NegativeViewer";
 import JsonLd from "@/components/JsonLd";
+import NextSteps from "@/components/NextSteps";
 import LightPageLink from "@/components/LightPageLink";
 import { getDictionary } from "@/lib/i18n";
 import { getLightContent } from "@/lib/light-content";
@@ -215,6 +216,7 @@ export default function HowToUsePage() {
           <span>Got more questions?</span>
           <Link href="/faq">Read the full FAQ →</Link>
         </div>
+        <NextSteps placement="how-to" />
       </article>
     </>
   );
